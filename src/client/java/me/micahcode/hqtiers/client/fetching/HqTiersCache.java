@@ -2,7 +2,7 @@ package me.micahcode.hqtiers.client.fetching;
 
 import java.time.Duration;
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,10 +19,11 @@ public class HqTiersCache {
     private static final long EMPTY_TTL = 30_000;
     private static final long[] RETRY_DELAYS = {500, 1_500, 15_000, 30_000, 60_000};
     private static final int MAX_ATTEMPTS = 3;
+    private static final int MAX_ENTRIES = 1500;
     private final HqTiersApiClient apiClient;
     private final HqTiersRequestQueue requests;
     private final LongSupplier clock;
-    private final Map<UUID, Entry> entries = new HashMap<>();
+    private final Map<UUID, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
     private long revision;
     private long nextManualRefresh;
 
@@ -43,7 +44,12 @@ public class HqTiersCache {
     }
 
     public synchronized CompletableFuture<HqTiersStats> fetch(UUID uuid) {
-        Entry entry = entries.computeIfAbsent(uuid, ignored -> new Entry());
+        Entry entry = entries.get(uuid);
+        if (entry == null) {
+            entry = new Entry();
+            entries.put(uuid, entry);
+            trim();
+        }
         if (entry.inFlight != null) return entry.inFlight;
         if (clock.getAsLong() < entry.refreshAt) return CompletableFuture.completedFuture(entry.stats);
         CompletableFuture<HqTiersStats> result = new CompletableFuture<>();
@@ -127,6 +133,13 @@ public class HqTiersCache {
             entry.queued = null;
         }
         result.complete(available);
+    }
+
+    private void trim() {
+        var iterator = entries.values().iterator();
+        while (entries.size() > MAX_ENTRIES && iterator.hasNext()) {
+            if (iterator.next().inFlight == null) iterator.remove();
+        }
     }
 
     public synchronized void invalidate(UUID uuid) {

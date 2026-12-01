@@ -26,50 +26,42 @@ public final class HqTiersKeybinds {
     public static void register() {
         KeyMapping leaderboard = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.open_leaderboard",
-                InputConstants.KEY_L,
-                "category.hqtiers"
+                InputConstants.KEY_L
         ));
 
         KeyMapping cycleForward = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.cycle_mode",
-                InputConstants.KEY_RIGHT,
-                "category.hqtiers"
+                InputConstants.KEY_RIGHT
         ));
 
         KeyMapping cycleBack = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.cycle_mode_back",
-                InputConstants.KEY_LEFT,
-                "category.hqtiers"
+                InputConstants.KEY_LEFT
         ));
 
         KeyMapping viewStats = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.view_stats",
-                InputConstants.KEY_K,
-                "category.hqtiers"
+                InputConstants.KEY_K
         ));
 
         KeyMapping tablist = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.tablist",
-                InputConstants.KEY_DOWN,
-                "category.hqtiers"
+                InputConstants.KEY_DOWN
         ));
 
         KeyMapping nametag = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.nametag",
-                InputConstants.KEY_UP,
-                "category.hqtiers"
+                InputConstants.KEY_UP
         ));
 
         KeyMapping chat = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.chat",
-                InputConstants.KEY_U,
-                "category.hqtiers"
+                InputConstants.KEY_U
         ));
 
         KeyMapping refreshTiers = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.refresh_tiers",
-                InputConstants.UNKNOWN.getValue(),
-                "category.hqtiers"
+                InputConstants.UNKNOWN.getValue()
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
