@@ -10,6 +10,8 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import me.micahcode.hqtiers.client.model.HqTiersLadder;
 
 import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
 import me.micahcode.hqtiers.client.leaderboard.HqTiersPlayerStatsScreen;
@@ -19,9 +21,16 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 public final class HqTiersCommands {
+    private static final SuggestionProvider<FabricClientCommandSource> PLAYERS =
+            (context, builder) -> SharedSuggestionProvider.suggest(context.getSource().getOnlinePlayerNames(), builder);
+    private static final SuggestionProvider<FabricClientCommandSource> LADDERS =
+            (context, builder) -> SharedSuggestionProvider.suggest(
+                    HqTiersLadder.ranked().stream().map(ladder -> ladder.name().toLowerCase(Locale.ROOT)), builder);
+
     private HqTiersCommands() {
 
     }
@@ -32,12 +41,12 @@ public final class HqTiersCommands {
                 ClientCommandManager.literal("hqtiers")
                         .executes(context -> showSelf(context.getSource(), cache))
                         .then(ClientCommandManager.literal("player")
-                                .then(ClientCommandManager.argument("player", StringArgumentType.word())
+                                .then(ClientCommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
                                         .executes(context -> showPlayer(context.getSource(),
                                                 cache, StringArgumentType.getString(context, "player")))))
                         .then(ClientCommandManager.literal("stats")
                                 .executes(context -> showSelfGui(context.getSource()))
-                                .then(ClientCommandManager.argument("player", StringArgumentType.word())
+                                .then(ClientCommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
                                         .executes(context -> showPlayerGui(context.getSource(),
                                                 StringArgumentType.getString(context, "player")))))
                         .then(ClientCommandManager.literal("nametag")
@@ -47,7 +56,7 @@ public final class HqTiersCommands {
                                 .executes(context -> toggle(context.getSource(), "tab list",
                                         !HqTiersClientConfig.tabListEnabled, value -> HqTiersClientConfig.tabListEnabled = value)))
                         .then(ClientCommandManager.literal("ladder")
-                                .then(ClientCommandManager.argument("ladder", StringArgumentType.word())
+                                .then(ClientCommandManager.argument("ladder", StringArgumentType.word()).suggests(LADDERS)
                                         .executes(context -> setLadder(context.getSource(),
                                                 StringArgumentType.getString(context, "ladder")))))
                         .then(ClientCommandManager.literal("refresh")
@@ -129,10 +138,16 @@ public final class HqTiersCommands {
         return 1;
     }
 
-    private static int setLadder(FabricClientCommandSource source, String ladder) {
-        HqTiersClientConfig.preferredLadder = HqTiersClientConfig.normalizeLadder(ladder);
+    private static int setLadder(FabricClientCommandSource source, String raw) {
+        HqTiersLadder ladder = HqTiersLadder.fromString(HqTiersClientConfig.normalizeLadder(raw));
+        if (ladder == null || ladder == HqTiersLadder.GLOBAL) {
+            source.sendError(Component.literal("Unknown ladder '" + raw + "'. Press Tab to see the options."));
+            return 0;
+        }
+        HqTiersClientConfig.preferredLadder = ladder.name();
+        HqTiersClientConfig.displayMode = HqTiersClientConfig.DisplayMode.PREFERRED_LADDER;
         HqTiersClientConfig.save();
-        source.sendFeedback(Component.literal("HQTiers preferred ladder set to " + HqTiersClientConfig.preferredLadder + ".")
+        source.sendFeedback(Component.literal("HQTiers now shows " + ladder.displayName() + " tiers.")
                 .withStyle(ChatFormatting.GREEN));
         return 1;
     }
