@@ -2,13 +2,10 @@ package me.micahcode.hqtiers.client;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.MappingResolver;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -75,59 +72,12 @@ public final class HqTiersMinecraftCompat {
 		return Style.EMPTY;
 	}
 
-	public static KeyMapping keyBinding(String translationKey, int code, String categoryTranslationKey) {
-		try {
-			Constructor<KeyMapping> constructor = KeyMapping.class.getConstructor(
-					String.class, InputConstants.Type.class, int.class, String.class);
-			return constructor.newInstance(translationKey, InputConstants.Type.KEYSYM, code, categoryTranslationKey);
-		} catch (ReflectiveOperationException ignored) {
+	private static KeyMapping.Category category;
+
+	public static KeyMapping keyBinding(String translationKey, int code) {
+		if (category == null) {
+			category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("hqtiers", "keybinds"));
 		}
-
-		try {
-			return categorizedKeyBinding(translationKey, code,
-					FabricLoader.getInstance().getMappingResolver());
-		} catch (ReflectiveOperationException exception) {
-			throw new IllegalStateException("Could not create HQTiers keybinding.", exception);
-		}
-	}
-
-	private static Object cachedCategory = null;
-
-	private static KeyMapping categorizedKeyBinding(String translationKey, int code, MappingResolver mappings) throws ReflectiveOperationException {
-		if (cachedCategory == null) {
-			try {
-				Class<?> categoryClass = Class.forName(mappings.mapClassName("named", "net.minecraft.client.option.KeyBinding$Category"));
-				String createName = mappings.mapMethodName(
-						"named",
-						"net.minecraft.client.option.KeyBinding$Category",
-						"create",
-						"(Lnet/minecraft/util/Identifier;)Lnet/minecraft/client/option/KeyBinding$Category;"
-				);
-				Method create = categoryClass.getMethod(createName, Identifier.class);
-				create.setAccessible(true);
-				cachedCategory = create.invoke(null, Identifier.fromNamespaceAndPath("assets", "category"));
-			} catch (ReflectiveOperationException exception) {
-				for (Class<?> categoryClass : KeyMapping.class.getDeclaredClasses()) {
-					for (Method create : categoryClass.getDeclaredMethods()) {
-						if (Modifier.isStatic(create.getModifiers())
-								&& create.getParameterCount() == 1
-								&& create.getParameterTypes()[0] == Identifier.class
-								&& create.getReturnType() == categoryClass) {
-							create.setAccessible(true);
-							cachedCategory = create.invoke(null, Identifier.fromNamespaceAndPath("assets", "category"));
-							break;
-						}
-					}
-					if (cachedCategory != null) break;
-				}
-			}
-			if (cachedCategory == null) {
-				throw new ReflectiveOperationException("Could not create keybinding category.");
-			}
-		}
-
-		Constructor<KeyMapping> constructor = KeyMapping.class.getConstructor(
-				String.class, InputConstants.Type.class, int.class, cachedCategory.getClass());
-		return constructor.newInstance(translationKey, InputConstants.Type.KEYSYM, code, cachedCategory);
+		return new KeyMapping(translationKey, InputConstants.Type.KEYSYM, code, category);
 	}
 }
