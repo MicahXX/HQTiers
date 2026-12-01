@@ -43,9 +43,6 @@
       "links": {
         "modmenu.discord": "https://discord.gg/pvphq"
       },
-      "badges": [
-        "Tier Tagger"
-      ],
       "update_checker": true
     }
   }
