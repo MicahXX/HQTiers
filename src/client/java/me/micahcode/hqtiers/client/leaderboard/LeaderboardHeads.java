@@ -22,13 +22,17 @@ final class LeaderboardHeads {
     private LeaderboardHeads() {}
 
     static void draw(GuiGraphics ctx, String value, int x, int y, int size) {
+        draw(ctx, value, x, y, size, 0xFFFFFFFF);
+    }
+
+    static void draw(GuiGraphics ctx, String value, int x, int y, int size, int color) {
         UUID uuid;
         try { uuid = UUID.fromString(value); }
         catch (IllegalArgumentException error) { return; }
         var mc = Minecraft.getInstance();
         var online = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(uuid);
         PlayerSkin skin = online == null ? cached(mc, uuid) : online.getSkin();
-        PlayerFaceRenderer.draw(ctx, skin, x, y, size);
+        PlayerFaceRenderer.draw(ctx, skin, x, y, size, color);
     }
 
     private static PlayerSkin cached(Minecraft mc, UUID uuid) {
