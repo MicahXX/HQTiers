@@ -74,7 +74,7 @@ public final class HqTiersFormatter {
         stats.ladder("GLOBAL").ifPresent(global -> lines.add(ladderDetailLine(global)));
         stats.ladders().values().stream()
                 .filter(HqTiersStats.LadderStats::hasPlayedRanked)
-                .filter(ladder -> !ladder.ladder().equals("GLOBAL"))
+                .filter(ladder -> isGamemode(ladder.ladder()))
                 .sorted(HqTiersStats.LadderStats.STANDINGS_ORDER)
                 .forEach(ladder -> lines.add(ladderDetailLine(ladder)));
         return lines;
@@ -153,6 +153,11 @@ public final class HqTiersFormatter {
         return resolved != null ? resolved.glyph() : HqTiersLadder.GLOBAL.glyph();
     }
 
+    public static boolean isGamemode(String ladder) {
+        HqTiersLadder resolved = HqTiersLadder.fromString(HqTiersClientConfig.normalizeLadder(ladder));
+        return resolved != null && resolved != HqTiersLadder.GLOBAL;
+    }
+
     public static String displayName(String ladder) {
         String normalized = HqTiersClientConfig.normalizeLadder(ladder);
         HqTiersLadder resolved = HqTiersLadder.fromString(normalized);
@@ -162,7 +167,7 @@ public final class HqTiersFormatter {
     public static Optional<HqTiersStats.LadderStats> bestLadder(Map<String, HqTiersStats.LadderStats> ladders) {
         return ladders.values().stream()
                 .filter(HqTiersStats.LadderStats::hasPlayedRanked)
-                .filter(ladder -> !ladder.ladder().equals("GLOBAL"))
+                .filter(ladder -> isGamemode(ladder.ladder()))
                 .filter(ladder -> !ladder.unranked())
                 .filter(ladder -> ladder.placementGames() >= ladder.placementTarget())
                 .min(HqTiersStats.LadderStats.STANDINGS_ORDER);

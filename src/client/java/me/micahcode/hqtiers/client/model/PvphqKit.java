@@ -156,6 +156,7 @@ public final class PvphqKit {
         private HqTiersLadder pending;
         private int invalidSamples;
         private final EnumSet<Gear> known = EnumSet.noneOf(Gear.class);
+        private EnumSet<Gear> lastItems = EnumSet.noneOf(Gear.class);
         private ItemStack lastChest = ItemStack.EMPTY;
         private ItemStack lastSword = ItemStack.EMPTY;
 
@@ -182,6 +183,10 @@ public final class PvphqKit {
                 return current;
             }
             invalidSamples = 0;
+            var vanished = lastItems.clone();
+            vanished.removeAll(kit.items());
+            if (vanished.size() >= 2 && current != null) clear();
+            lastItems = kit.items().clone();
             boolean reequipped = changedGear(lastChest, kit.chest()) || changedGear(lastSword, kit.sword())
                     || repaired(lastChest, kit.chest()) && repaired(lastSword, kit.sword());
             if (reequipped && detected != current) clear();
@@ -231,6 +236,7 @@ public final class PvphqKit {
             current = null;
             pending = null;
             known.clear();
+            lastItems = EnumSet.noneOf(Gear.class);
             invalidSamples = 0;
             lastChest = ItemStack.EMPTY;
             lastSword = ItemStack.EMPTY;
