@@ -80,28 +80,32 @@ public final class NametagComposer {
             if (!HqTiersClientConfig.globalRankEnabled || globalRank == null || !globalRank.hasPosition()
                     || globalRank.position() == 100000 || !globalRank.hasPlayedRanked() || (ladder != null && ladder.ladder().equals("GLOBAL"))) return Component.empty();
             return Component.empty().append(HqTiersFormatter.icon("GLOBAL")).append(" ")
-                    .append(position(globalRank, HqTiersClientConfig.globalRankLabelEnabled));
+                    .append(bold(position(globalRank, HqTiersClientConfig.globalRankLabelEnabled)));
         }
         if (ladder == null) return component == NametagComponent.TIER && HqTiersClientConfig.showUnranked
-                ? Component.literal("Unranked").withStyle(ChatFormatting.GRAY) : Component.empty();
+                ? bold(Component.literal("Unranked").withStyle(ChatFormatting.GRAY)) : Component.empty();
         boolean global = ladder.ladder().equals("GLOBAL");
         if (!global && !HqTiersClientConfig.showUnranked && ladder.tierLabel().isEmpty()) return Component.empty();
         return switch (component) {
             case GAMEMODE_ICON -> HqTiersClientConfig.gamemodeIconEnabled
                     ? HqTiersFormatter.icon(ladder.ladder()) : Component.empty();
             case TIER -> !HqTiersClientConfig.tierEnabled ? Component.empty()
-                    : global ? position(ladder, true)
-                    : Component.literal(HqTiersFormatter.tierLabel(ladder))
-                            .withColor(HqTiersClientConfig.coloredTier ? ladder.tierColorInt() : 0xFFFFFF);
+                    : global ? bold(position(ladder, true))
+                    : bold(Component.literal(HqTiersFormatter.tierLabel(ladder))
+                            .withColor(HqTiersClientConfig.coloredTier ? ladder.tierColorInt() : 0xFFFFFF));
             case ELO -> !HqTiersClientConfig.eloEnabled || global ? Component.empty()
-                    : rating(ladder.progress(), HqTiersRankSystem.usesPercent(ladder.tierName()),
+                    : bold(rating(ladder.progress(), HqTiersRankSystem.usesPercent(ladder.tierName()),
                             HqTiersClientConfig.eloLabelEnabled, HqTiersClientConfig.redNegativeTr,
-                            HqTiersClientConfig.coloredElo ? ladder.tierColorInt() : 0xFFFFFF);
+                            HqTiersClientConfig.coloredElo ? ladder.tierColorInt() : 0xFFFFFF));
             case POSITION -> !HqTiersClientConfig.positionEnabled || !ladder.hasPosition()
                     || (global && HqTiersClientConfig.tierEnabled) ? Component.empty()
-                    : position(ladder, global || HqTiersClientConfig.positionLabelEnabled);
+                    : bold(position(ladder, global || HqTiersClientConfig.positionLabelEnabled));
             case SEPARATOR, GLOBAL_RANK -> Component.empty();
         };
+    }
+
+    private static Component bold(Component text) {
+        return HqTiersClientConfig.boldStats ? text.copy().withStyle(ChatFormatting.BOLD) : text;
     }
 
     public static Component rating(Integer value, boolean percent, boolean suffix, boolean redNegativeTr, int color) {

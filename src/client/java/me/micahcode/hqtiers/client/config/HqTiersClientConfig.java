@@ -62,6 +62,7 @@ public final class HqTiersClientConfig {
     public static final Map<HqTiersRanks, Integer> tierColors = new EnumMap<>(HqTiersRanks.class);
     public static boolean coloredTier = true;
     public static boolean coloredPosition = true;
+    public static boolean boldStats = false;
     public static List<NametagComponent> nametagOrder = defaultNametagOrder();
     public static boolean showUnranked = false;
 
@@ -142,8 +143,11 @@ public final class HqTiersClientConfig {
             nametagPresets = data.nametagPresets == null ? NametagPresets.EMPTY : data.nametagPresets;
             palettes = data.palettes;
             if (palettes == null) palettes = data.customTierColors ? TierPalettes.DEFAULTS.selectCustom() : TierPalettes.DEFAULTS;
-            else if (data.paletteRevision < 1) palettes = palettes.withNewPresets();
-            else if (data.paletteRevision == 1) palettes = palettes.updateMaterialPreset();
+            else {
+                if (data.paletteRevision < 1) palettes = palettes.withNewPresets();
+                else if (data.paletteRevision == 1) palettes = palettes.updateMaterialPreset();
+                if (data.paletteRevision < 3) palettes = palettes.withNetheritePreset();
+            }
             tierColors.clear();
             if (data.tierColors != null) data.tierColors.forEach((name, rgb) -> {
                 var tier = HqTiersRanks.fromString(name);
@@ -159,6 +163,7 @@ public final class HqTiersClientConfig {
             }
             coloredTier = data.coloredTier;
             coloredPosition = data.coloredPosition;
+            boldStats = data.boldStats;
             shortTierNames = data.shortTierNames;
             eloEnabled = data.eloEnabled;
             eloLabelEnabled = data.eloLabelEnabled;
@@ -390,6 +395,7 @@ public final class HqTiersClientConfig {
         Map<String, Integer> tierColors;
         boolean coloredTier = true;
         boolean coloredPosition = true;
+        boolean boldStats = false;
         boolean showUnranked = false;
 
         static Data fromCurrent() {
@@ -428,7 +434,7 @@ public final class HqTiersClientConfig {
             data.nametagSeparatorStates = new ArrayList<>(HqTiersClientConfig.nametagSeparatorStates);
             data.suppressRankedDuplicates = HqTiersClientConfig.suppressRankedDuplicates;
             data.iconSet = HqTiersClientConfig.iconSet;
-            data.paletteRevision = 2;
+            data.paletteRevision = 3;
             data.nametagPresets = HqTiersClientConfig.nametagPresets;
             data.palettes = HqTiersClientConfig.palettes;
             data.customTierColors = data.palettes.isCustom();
@@ -436,6 +442,7 @@ public final class HqTiersClientConfig {
             HqTiersClientConfig.tierColors.forEach((tier, color) -> data.tierColors.put(tier.name(), color));
             data.coloredTier = HqTiersClientConfig.coloredTier;
             data.coloredPosition = HqTiersClientConfig.coloredPosition;
+            data.boldStats = HqTiersClientConfig.boldStats;
             data.showUnranked = HqTiersClientConfig.showUnranked;
             return data;
         }

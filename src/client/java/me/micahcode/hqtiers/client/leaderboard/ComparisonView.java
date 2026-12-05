@@ -50,6 +50,40 @@ enum ComparisonView {
         };
     }
 
+    int lead(LadderStats first, LadderStats second) {
+        if (first == null || second == null) return 0;
+        boolean global = first.ladder().equals("GLOBAL");
+        return switch (this) {
+            case STANDINGS -> {
+                if (global) {
+                    if (!first.hasPosition() || !second.hasPosition()) yield 0;
+                    yield Integer.signum(second.position() - first.position());
+                }
+                boolean firstRanked = ranked(first);
+                boolean secondRanked = ranked(second);
+                if (!firstRanked && !secondRanked) yield 0;
+                if (firstRanked != secondRanked) yield firstRanked ? 1 : -1;
+                int tier = first.tier().compareTo(second.tier());
+                if (tier != 0) yield Integer.signum(tier);
+                Integer a = first.progress();
+                Integer b = second.progress();
+                yield a == null || b == null ? 0 : Integer.signum(a - b);
+            }
+            case RECORD -> {
+                long firstDecided = (long) first.wins() + first.losses();
+                long secondDecided = (long) second.wins() + second.losses();
+                if (firstDecided == 0 || secondDecided == 0) yield 0;
+                yield Long.signum((long) first.wins() * secondDecided - (long) second.wins() * firstDecided);
+            }
+            case RATING -> global || first.totalRating() == 0 || second.totalRating() == 0 ? 0
+                    : Integer.signum(first.totalRating() - second.totalRating());
+        };
+    }
+
+    static boolean ranked(LadderStats stats) {
+        return stats.tier() != null && stats.placementGames() >= stats.placementTarget();
+    }
+
     private static Component rank(LadderStats stats, LadderStats opponent) {
         if (!stats.hasPosition()) return text("Rank —", NEUTRAL);
         if (opponent == null || !opponent.hasPosition()) return text("#" + stats.position(), NEUTRAL);
