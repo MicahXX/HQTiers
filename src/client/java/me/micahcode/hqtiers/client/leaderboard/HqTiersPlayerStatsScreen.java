@@ -606,7 +606,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         }
 
         return ladders.values().stream()
-                .filter(ladder -> !ladder.ladder().equals("GLOBAL"))
+                .filter(ladder -> HqTiersFormatter.isGamemode(ladder.ladder()))
                 .sorted(HqTiersStats.LadderStats.STANDINGS_ORDER)
                 .toList();
     }
