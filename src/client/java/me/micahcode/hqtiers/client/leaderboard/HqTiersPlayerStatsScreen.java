@@ -67,6 +67,13 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     private int maxRating;
     private int[] graphXPositions = null;
     private int[] graphYPositions = null;
+    private long plotShownAt;
+    private long tableShownAt;
+    private long lastFrame;
+    private float[] hoverMix = new float[0];
+    private int tooltipIndex = -1;
+    private long tooltipSince;
+    private RangeSummary summary;
 
     public HqTiersPlayerStatsScreen(Screen parent, String uuid, String fallbackName, String autoOpenLadder) {
         super(Component.literal("HqTiers Player Stats"));
@@ -216,6 +223,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     private void addPageButton(String label, int x, int step, boolean enabled) {
         Button button = Button.builder(Component.literal(label), b -> {
             tablePage += step;
+            tableShownAt = LoadingVisuals.now();
             init();
         }).bounds(x, headerTop() + 6, 20, 16).build();
         button.active = enabled;
@@ -268,45 +276,74 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                 case FAILED -> "Could not load stats. Retrying…";
                 default -> "Loading…";
             };
-            int col = status == HqTiersCache.Status.LOADING ? TEXT_DIM : 0xFFFFD166;
-            ctx.centeredText(font, Component.literal(msg), width / 2, tt + 40, col);
+            if (status == HqTiersCache.Status.LOADING) {
+                if (selectedLadder == null) renderTableSkeleton(ctx, pl, pr, tt, tb);
+                LoadingVisuals.panel(ctx, font, "Loading stats", width / 2, (tt + tb) / 2);
+                return;
+            }
+            ctx.centeredText(font, Component.literal(msg), width / 2, tt + 40, 0xFFFFD166);
+            if (status == HqTiersCache.Status.FAILED) LoadingVisuals.spinner(ctx, width / 2, tt + 58, 0xFFFFD166);
             return;
         }
 
         HqTiersStats playerStats = statsOpt.get();
+        if (tableShownAt == 0) tableShownAt = LoadingVisuals.now();
 
         if (selectedLadder != null) {
             renderGraph(ctx, playerStats, pl, pr, tt, tb, mx, my);
         } else {
             if (displayedStats != null) {
                 var global = displayedStats.ladders().get("GLOBAL");
-                if (global != null) renderGlobalStandings(ctx, global, pl, pr, hb);
+                if (global != null) renderGlobalStandings(ctx, global, pl, pr, hb,
+                        LoadingVisuals.ease(LoadingVisuals.now() - tableShownAt, 180));
             }
             renderTable(ctx, playerStats, pl, pr, tt, tb, mx, my);
         }
     }
 
+    private void renderTableSkeleton(GuiGraphicsExtractor ctx, int pl, int pr, int tt, int tb) {
+        int pw = pr - pl;
+        boolean compact = compact();
+        int hy = tt + 4;
+        ctx.fill(pl + 2, hy, pr - 2, hy + COLUMN_HEADER_HEIGHT - 2, BG_HEADER);
+        ctx.fill(pl + 2, hy + COLUMN_HEADER_HEIGHT - 2, pr - 2, hy + COLUMN_HEADER_HEIGHT - 1, ACCENT_DIM);
+        int top = tt + 4 + COLUMN_HEADER_HEIGHT;
+        int rows = HqTiersFormatter.KNOWN_LADDERS.size();
+        int columns = compact ? 4 : 6;
+        for (int i = 0; i < rows; i++) {
+            int y = top + (tb - top) * i / rows;
+            int bottom = top + (tb - top) * (i + 1) / rows;
+            if (i % 2 == 0) ctx.fill(pl + 2, y, pr - 2, bottom, BG_ROW_ALT);
+            int textY = (y + bottom - font.lineHeight) / 2 + 1;
+            for (int c = 0; c < columns; c++) {
+                int x = pl + col(pw, c, compact);
+                int w = c == 0 ? 54 + (i * 13 % 24) : 24;
+                LoadingVisuals.shimmer(ctx, x, textY, x + w, textY + 7, 0x22FFE7A3, i * 70L + c * 25L);
+            }
+        }
+    }
+
     private void renderGlobalStandings(GuiGraphicsExtractor ctx, HqTiersStats.LadderStats global,
-                                       int left, int right, int bottom) {
+                                       int left, int right, int bottom, float alpha) {
         int width = right - left;
-        int top = bottom - 28;
+        int top = bottom - 28 + Math.round((1f - alpha) * 2);
         int rankX = left + 10;
         int recordX = left + width * 43 / 100;
         int rateX = left + width * 76 / 100;
-        ctx.fill(left, top, right, bottom - 1, BG_PANEL);
-        ctx.fill(left, top, left + 2, bottom - 1, ACCENT_GOLD);
-        ctx.fill(recordX - 6, top + 4, recordX - 5, bottom - 5, BORDER);
-        ctx.fill(rateX - 6, top + 4, rateX - 5, bottom - 5, BORDER);
+        ctx.fill(left, top, right, bottom - 1, LoadingVisuals.fade(BG_PANEL, alpha));
+        ctx.fill(left, top, left + 2, bottom - 1, LoadingVisuals.fade(ACCENT_GOLD, alpha));
+        ctx.fill(recordX - 6, top + 4, recordX - 5, bottom - 5, LoadingVisuals.fade(BORDER, alpha));
+        ctx.fill(rateX - 6, top + 4, rateX - 5, bottom - 5, LoadingVisuals.fade(BORDER, alpha));
 
         String rank = global.hasPosition() ? "#" + global.position() : "Unranked";
         String record = global.wins() + "W / " + global.losses() + "L";
-        ctx.text(font, "Global standings", rankX, top + 3, TEXT_HEADER, true);
-        ctx.text(font, HqTiersFormatter.icon("GLOBAL"), rankX, top + 15, TEXT_WHITE, true);
-        ctx.text(font, rank, rankX + 13, top + 15, TEXT_TITLE, true);
-        ctx.text(font, "Record", recordX, top + 3, TEXT_HEADER, true);
-        ctx.text(font, font.plainSubstrByWidth(record, rateX - recordX - 9), recordX, top + 15, TEXT_WHITE, true);
-        ctx.text(font, "Win rate", rateX, top + 3, TEXT_HEADER, true);
-        ctx.text(font, winRate(global), rateX, top + 15, wlColor(global.wins(), global.losses()), true);
+        ctx.text(font, "Global standings", rankX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha), true);
+        ctx.text(font, HqTiersFormatter.icon("GLOBAL"), rankX, top + 15, LoadingVisuals.fade(TEXT_WHITE, alpha), true);
+        ctx.text(font, rank, rankX + 13, top + 15, LoadingVisuals.fade(TEXT_TITLE, alpha), true);
+        ctx.text(font, "Record", recordX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha), true);
+        ctx.text(font, font.plainSubstrByWidth(record, rateX - recordX - 9), recordX, top + 15, LoadingVisuals.fade(TEXT_WHITE, alpha), true);
+        ctx.text(font, "Win rate", rateX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha), true);
+        ctx.text(font, winRate(global), rateX, top + 15, LoadingVisuals.fade(wlColor(global.wins(), global.losses()), alpha), true);
     }
 
     private void renderTable(GuiGraphicsExtractor ctx, HqTiersStats stats,
@@ -335,6 +372,11 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             return;
         }
 
+        long now = LoadingVisuals.now();
+        float step = lastFrame == 0 ? 1f : Math.min(1f, (now - lastFrame) / 110f);
+        lastFrame = now;
+        if (hoverMix.length != ladders.size()) hoverMix = new float[ladders.size()];
+        float pulse = 0.88f + 0.12f * (float) Math.sin(now / 500.0);
         for (int i = 0; i < ladders.size(); i++) {
             HqTiersStats.LadderStats l = ladders.get(i);
             int y = rowBoundary(i);
@@ -343,44 +385,50 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             boolean isBest = l.equals(best);
             boolean hovered = mx >= pl + 2 && mx <= pr - 2
                     && my >= y && my < bottom;
+            hoverMix[i] = hovered ? Math.min(1f, hoverMix[i] + step) : Math.max(0f, hoverMix[i] - step);
+            float r = LoadingVisuals.ease(now - tableShownAt - i * 15L, 160);
+            if (r <= 0f) continue;
+            int shift = Math.round((1f - r) * 4);
 
-            if (hovered) ctx.fill(pl + 2, y, pr - 2, bottom, BG_ROW_HOVER);
-            else if (i % 2 == 0) ctx.fill(pl + 2, y, pr - 2, bottom, BG_ROW_ALT);
+            if (i % 2 == 0) ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(BG_ROW_ALT, r));
+            if (hoverMix[i] > 0f) ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(BG_ROW_HOVER, hoverMix[i] * r));
 
             if (isBest) {
-                ctx.fill(pl + 2, y, pr - 2, bottom, 0x25FFD86B);
-                ctx.fill(pl + 2, y, pl + 4, bottom, ACCENT_GOLD);
+                ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(0x25FFD86B, pulse * r));
+                ctx.fill(pl + 2, y, pl + 4, bottom, LoadingVisuals.fade(ACCENT_GOLD, r));
             }
 
             String rawTierLabel = l.tierLabel();
             boolean unranked = rawTierLabel.isEmpty() || rawTierLabel.equalsIgnoreCase("Unranked");
 
-            int nameX = pl + col(pw, 0, compact);
-            int tierX = pl + col(pw, 1, compact);
-            int trX = pl + col(pw, 2, compact);
+            int nameX = pl + col(pw, 0, compact) + shift;
+            int tierX = pl + col(pw, 1, compact) + shift;
+            int trX = pl + col(pw, 2, compact) + shift;
             String name = HqTiersFormatter.displayName(l.ladder());
-            ctx.text(font, HqTiersFormatter.icon(l.ladder()), nameX, textY, TEXT_WHITE, true);
-            ctx.text(font, font.plainSubstrByWidth(name, tierX - nameX - 15), nameX + 12, textY, TEXT_WHITE, true);
+            ctx.text(font, HqTiersFormatter.icon(l.ladder()), nameX, textY, LoadingVisuals.fade(TEXT_WHITE, r), true);
+            ctx.text(font, font.plainSubstrByWidth(name, tierX - nameX - 15), nameX + 12, textY,
+                    LoadingVisuals.fade(hoverMix[i] > 0.5f ? TEXT_TITLE : TEXT_WHITE, r), true);
             int color = unranked ? TEXT_DIM : 0xFF000000 | l.tierColorInt();
             String tier = font.plainSubstrByWidth(unranked ? "Unranked" : rawTierLabel, trX - tierX - 6);
             if (isBest) {
                 int right = tierX + font.width(tier) + 2;
-                ctx.fill(tierX - 3, textY - 2, right + 1, textY + font.lineHeight + 1, 0x44FFD86B);
-                ctx.fill(tierX - 2, textY - 1, right, textY + font.lineHeight, 0xFF57421C);
+                ctx.fill(tierX - 3, textY - 2, right + 1, textY + font.lineHeight + 1, LoadingVisuals.fade(0x44FFD86B, pulse * r));
+                ctx.fill(tierX - 2, textY - 1, right, textY + font.lineHeight, LoadingVisuals.fade(0xFF57421C, r));
             }
-            ctx.text(font, tier, tierX, textY, isBest ? TEXT_TITLE : color, true);
+            ctx.text(font, tier, tierX, textY, LoadingVisuals.fade(isBest ? TEXT_TITLE : color, r), true);
             String rating = unranked ? "—" : l.progressText(!compact);
-            ctx.text(font, rating, trX, textY, color, true);
+            ctx.text(font, rating, trX, textY, LoadingVisuals.fade(color, r), true);
 
             String rankStr = l.hasPosition() ? "#" + l.position() : "—";
             int rankCol = l.hasPosition() ? 0xFFFFD700 : TEXT_DIM;
-            ctx.text(font, rankStr, pl + col(pw, 3, compact), textY, rankCol, true);
+            ctx.text(font, rankStr, pl + col(pw, 3, compact) + shift, textY, LoadingVisuals.fade(rankCol, r), true);
 
             if (!compact) {
-                ctx.text(font, l.wins() + " / " + l.losses(), pl + col(pw, 4, false), textY, wlColor(l.wins(), l.losses()), true);
-                ctx.text(font, winRate(l), pl + col(pw, 5, false), textY, wlColor(l.wins(), l.losses()), true);
+                ctx.text(font, l.wins() + " / " + l.losses(),
+                        pl + col(pw, 4, false) + shift, textY, LoadingVisuals.fade(wlColor(l.wins(), l.losses()), r), true);
+                ctx.text(font, winRate(l),
+                        pl + col(pw, 5, false) + shift, textY, LoadingVisuals.fade(wlColor(l.wins(), l.losses()), r), true);
             }
-
         }
 
         String hint = compact ? "Select a ladder for history" : "Select a ladder to view its rating history";
@@ -413,7 +461,9 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                 selectedLadder.toUpperCase()
         );
 
-        ctx.centeredText(font, Component.literal(trim(HqTiersFormatter.displayName(selectedLadder), compact ? 12 : 30) + "  ·  Rating History"), width / 2, tt + 5, TEXT_HEADER);
+        ctx.centeredText(font,
+                Component.literal(trim(HqTiersFormatter.displayName(selectedLadder), compact ? 12 : 30) + "  ·  Rating History"),
+                width / 2, tt + 5, TEXT_HEADER);
 
         if (ladder != null) {
             String rawTierLabel = ladder.tierLabel();
@@ -421,16 +471,17 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             String tierText = unranked ? "Unranked" : rawTierLabel;
             int tierCol = unranked ? TEXT_DIM : (0xFF000000 | ladder.tierColorInt());
 
-            String summary = "Current: " + tierText
+            String current = "Current: " + tierText
                     + "   " + (unranked ? "—" : ladder.progressText(true))
                     + "   " + ladder.wins() + "W / " + ladder.losses() + "L"
-                    + (ladder.hasPosition() ? "   #" + ladder.position() : "");
-            ctx.centeredText(font, Component.literal(summary), width / 2, tt + 17, tierCol);
+                    + (ladder.hasPosition() ? "   #" + ladder.position() : "")
+                    + (!compact && ladder.peakRating() > 0 ? "   Best " + ladder.peakRating() : "");
+            ctx.centeredText(font, Component.literal(font.plainSubstrByWidth(current, pr - pl - 8)), width / 2, tt + 17, tierCol);
         }
 
         int gl = pl + (compact ? 34 : 44);
         int gr = pr - (compact ? 10 : 14);
-        int gt = tt + 32;
+        int gt = tt + 44;
         int gbt = tb - 18;
         int gw = gr - gl;
         int gh = gbt - gt;
@@ -440,7 +491,17 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         ctx.fill(gl, gbt, gr, gbt + 1, 0x884C7BA7);
 
         if (historyLoading) {
-            ctx.centeredText(font, Component.literal("Loading history…"), width / 2, gt + gh / 2 - 4, TEXT_DIM);
+            for (int i = 0; i < 4; i++) {
+                LoadingVisuals.shimmer(ctx, gl + 4 + (gw - 8) * i / 4, tt + 30, gl + (gw - 8) * (i + 1) / 4 - 6, tt + 37,
+                        0x22FFE7A3, i * 90L);
+            }
+            int wave = (int) (LoadingVisuals.now() / 12 % Math.max(1, gw));
+            for (int x = 0; x < gw; x += 3) {
+                double phase = (x + wave) / 22.0;
+                int y = gt + gh / 2 + (int) (Math.sin(phase) * gh / 8);
+                ctx.fill(gl + x, y, gl + x + 2, y + 2, 0x22FFE7A3);
+            }
+            LoadingVisuals.panel(ctx, font, "Loading history", width / 2, gt + gh / 2);
             return;
         }
         if (historyPoints == null || historyPoints.isEmpty()) {
@@ -450,11 +511,15 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         if (plottedSource != historyPoints || plotWidth != gw) {
             plotWidth = gw;
+            if (plottedSource != historyPoints) plotShownAt = LoadingVisuals.now();
             plottedSource = historyPoints;
             plot = MatchPlot.of(historyPoints, gw);
             minRating = historyPoints.stream().mapToInt(RatingHistoryClient.Point::elo).min().orElse(0);
             maxRating = historyPoints.stream().mapToInt(RatingHistoryClient.Point::elo).max().orElse(1);
+            summary = RangeSummary.of(historyPoints);
         }
+        renderRangeSummary(ctx, summary, gl, gr, tt + 30, compact,
+                LoadingVisuals.ease(LoadingVisuals.now() - plotShownAt - 100, 200));
         int n = plot.indices().length;
         int minElo = minRating;
         int maxElo = maxRating;
@@ -470,7 +535,8 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             ctx.fill(gl, gy, gr, gy + 1, i == 0 ? 0x448EA7D2 : AXIS_LINE);
             String label = Integer.toString(gridElo);
             int labelY = Math.min(gy - 9, gbt - 9);
-            ctx.text(font, label, gl - font.width(label) - 3, labelY, TEXT_DIM, true);
+            ctx.text(font, label,
+                    gl - font.width(label) - 3, labelY, TEXT_DIM, true);
         }
 
         if (graphXPositions == null || graphXPositions.length != n) {
@@ -484,6 +550,21 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         int tierRaw = ladder != null ? ladder.tierColorInt() : 0x3B82F6;
         int fillColor = (0x22 << 24) | (tierRaw & 0xFFFFFF);
+        int peakY = gbt - (maxRating - minElo) * gh / eloRange;
+        int lowY = gbt - (minRating - minElo) * gh / eloRange;
+        dashedLine(ctx, gl, gr, peakY, 0x66FFD86B);
+        if (lowY != peakY) dashedLine(ctx, gl, gr, lowY, 0x66F87171);
+        String peakLabel = "Peak " + maxRating;
+        String lowLabel = "Low " + minRating;
+        float labels = LoadingVisuals.ease(LoadingVisuals.now() - plotShownAt - 200, 200);
+        if (labels > 0f) {
+            ctx.text(font, peakLabel, gr - font.width(peakLabel) - 2, Math.max(gt + 1, peakY - 9), LoadingVisuals.fade(0xAAFFD86B, labels), true);
+            if (lowY != peakY) ctx.text(font, lowLabel, gr - font.width(lowLabel) - 2, Math.min(gbt - 9, lowY + 2), LoadingVisuals.fade(0xAAF87171, labels), true);
+        }
+
+        float reveal = LoadingVisuals.ease(LoadingVisuals.now() - plotShownAt, 400);
+        int revealRight = n == 1 ? gr + 3 : gl + Math.round((gw + 3) * reveal);
+        ctx.enableScissor(gl - 3, gt, revealRight, gbt + 1);
 
         for (int i = 1; i < n; i++) {
             int x1 = graphXPositions[i - 1], y1 = graphYPositions[i - 1];
@@ -505,6 +586,15 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                 ctx.fill(x - 1, y - 1, x + 2, y + 2, dotCol);
             }
         }
+        int peakIndex = -1, lowIndex = -1;
+        for (int i = 0; i < n; i++) {
+            int elo = historyPoints.get(plot.indices()[i]).elo();
+            if (peakIndex < 0 && elo == maxRating) peakIndex = i;
+            if (elo == minRating) lowIndex = i;
+        }
+        if (peakIndex >= 0) marker(ctx, graphXPositions[peakIndex], graphYPositions[peakIndex], 0xFFFFD86B);
+        if (lowIndex >= 0 && minRating != maxRating) marker(ctx, graphXPositions[lowIndex], graphYPositions[lowIndex], 0xFFF87171);
+        ctx.disableScissor();
 
         String label = "Match 1";
         int x = n == 1 ? gl + (gw - font.width(label)) / 2 : gl;
@@ -523,11 +613,78 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                     closest = i;
                 }
             }
-            renderTooltip(ctx, closest, gl, gr, gt, gbt);
+            if (tooltipIndex < 0) tooltipSince = LoadingVisuals.now();
+            tooltipIndex = closest;
+            renderTooltip(ctx, closest, gl, gr, gt, gbt, LoadingVisuals.ease(LoadingVisuals.now() - tooltipSince, 90));
+        } else {
+            tooltipIndex = -1;
         }
     }
 
-    private void renderTooltip(GuiGraphicsExtractor ctx, int idx, int gl, int gr, int gt, int gbt) {
+    private static void marker(GuiGraphicsExtractor ctx, int x, int y, int color) {
+        ctx.fill(x - 3, y - 3, x + 4, y + 4, 0xFF000000);
+        ctx.fill(x - 2, y - 2, x + 3, y + 3, color);
+        ctx.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFFFFF);
+    }
+
+    private static void dashedLine(GuiGraphicsExtractor ctx, int left, int right, int y, int color) {
+        for (int x = left; x < right; x += 6) ctx.fill(x, y, Math.min(right, x + 3), y + 1, color);
+    }
+
+    private void renderRangeSummary(GuiGraphicsExtractor ctx, RangeSummary summary, int left, int right, int y, boolean compact, float alpha) {
+        if (summary == null || alpha <= 0f) return;
+
+        List<String[]> chips = new java.util.ArrayList<>();
+        chips.add(new String[]{"Peak ", Integer.toString(summary.peak()), Integer.toString(0xFFFFD86B)});
+        chips.add(new String[]{"Low ", Integer.toString(summary.low()), Integer.toString(0xFFF87171)});
+        if (!compact) chips.add(new String[]{"Avg ", Integer.toString(summary.average()), Integer.toString(TEXT_WHITE)});
+        int netColor = summary.net() == 0 ? TEXT_WHITE : summary.net() > 0 ? 0xFF4ADE80 : 0xFFF87171;
+        chips.add(new String[]{"Net ", signed(summary.net()), Integer.toString(netColor)});
+        if (!compact && summary.wins() + summary.losses() > 0) {
+            chips.add(new String[]{"W/L ", summary.wins() + "-" + summary.losses(), Integer.toString(wlColor(summary.wins(), summary.losses()))});
+        }
+        if (!compact && summary.streak() != 0) {
+            String streak = (summary.streak() > 0 ? "W" : "L") + Math.abs(summary.streak());
+            chips.add(new String[]{"Streak ", streak, Integer.toString(summary.streak() > 0 ? 0xFF4ADE80 : 0xFFF87171)});
+        }
+        int width = right - left;
+        for (int i = 0; i < chips.size(); i++) {
+            String[] chip = chips.get(i);
+            int total = font.width(chip[0]) + font.width(chip[1]);
+            int center = left + width * (2 * i + 1) / (2 * chips.size());
+            int x = center - total / 2;
+            ctx.text(font, chip[0], x, y, LoadingVisuals.fade(TEXT_DIM, alpha), true);
+            ctx.text(font, chip[1], x + font.width(chip[0]), y, LoadingVisuals.fade(Integer.parseInt(chip[2]), alpha), true);
+        }
+    }
+
+    private record RangeSummary(int peak, int low, int average, int net, int wins, int losses, int streak) {
+        static RangeSummary of(List<RatingHistoryClient.Point> points) {
+            if (points.isEmpty()) return null;
+            int peak = Integer.MIN_VALUE, low = Integer.MAX_VALUE, wins = 0, losses = 0;
+            long total = 0;
+            for (var point : points) {
+                peak = Math.max(peak, point.elo());
+                low = Math.min(low, point.elo());
+                total += point.elo();
+                if (point.delta() != null && point.delta() > 0) wins++;
+                else if (point.delta() != null && point.delta() < 0) losses++;
+            }
+            int streak = 0;
+            for (int i = points.size() - 1; i >= 0; i--) {
+                Integer delta = points.get(i).delta();
+                if (delta == null || delta == 0) break;
+                int sign = delta > 0 ? 1 : -1;
+                if (streak != 0 && Integer.signum(streak) != sign) break;
+                streak += sign;
+            }
+            int net = points.getLast().elo() - points.getFirst().elo();
+            if (points.getFirst().delta() != null) net += points.getFirst().delta();
+            return new RangeSummary(peak, low, (int) Math.round((double) total / points.size()), net, wins, losses, streak);
+        }
+    }
+
+    private void renderTooltip(GuiGraphicsExtractor ctx, int idx, int gl, int gr, int gt, int gbt, float alpha) {
         int match = plot.indices()[idx];
         var point = historyPoints.get(match);
         String date = HOVER_DATE.format(Instant.ofEpochMilli(point.timestamp()).atZone(ZoneId.systemDefault()));
@@ -544,33 +701,33 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         boolean fitsGraph = gbt - gt >= th + 4;
         int minY = fitsGraph ? gt + 2 : headerTop() + 2;
         int maxY = fitsGraph ? gbt - th - 2 : Math.max(minY, height - th - 6);
-        int ty = Math.clamp(graphYPositions[idx] - th - 8, minY, maxY);
-        ctx.fill(graphXPositions[idx], gt, graphXPositions[idx] + 1, gbt, ACCENT_DIM);
-        ctx.fill(tx - 1, ty - 1, tx + tw + 1, ty + th + 1, 0xFF6B5520);
-        ctx.fill(tx, ty, tx + tw, ty + th, 0xFF15120D);
-        ctx.fill(tx, ty, tx + tw, ty + 2, ACCENT_GOLD);
-        ctx.text(font, "Match " + (match + 1), tx + 8, ty + 7, TEXT_TITLE, true);
-        ctx.text(font, date, tx + 8, ty + 20, 0xFFB9AA8B, true);
-        ctx.fill(tx + 8, ty + 32, tx + tw - 8, ty + 33, BORDER);
-        tooltipRow(ctx, tx, ty + 37, tw, "Rating", Integer.toString(point.elo()), ratingDelta, point.delta(), TEXT_WHITE);
+        int ty = Math.clamp(graphYPositions[idx] - th - 8, minY, maxY) + Math.round((1f - alpha) * 2);
+        ctx.fill(graphXPositions[idx], gt, graphXPositions[idx] + 1, gbt, LoadingVisuals.fade(ACCENT_DIM, alpha));
+        ctx.fill(tx - 1, ty - 1, tx + tw + 1, ty + th + 1, LoadingVisuals.fade(0xFF6B5520, alpha));
+        ctx.fill(tx, ty, tx + tw, ty + th, LoadingVisuals.fade(0xFF15120D, alpha));
+        ctx.fill(tx, ty, tx + tw, ty + 2, LoadingVisuals.fade(ACCENT_GOLD, alpha));
+        ctx.text(font, "Match " + (match + 1), tx + 8, ty + 7, LoadingVisuals.fade(TEXT_TITLE, alpha), true);
+        ctx.text(font, date, tx + 8, ty + 20, LoadingVisuals.fade(0xFFB9AA8B, alpha), true);
+        ctx.fill(tx + 8, ty + 32, tx + tw - 8, ty + 33, LoadingVisuals.fade(BORDER, alpha));
+        tooltipRow(ctx, tx, ty + 37, tw, "Rating", Integer.toString(point.elo()), ratingDelta, point.delta(), TEXT_WHITE, alpha);
         if (point.tier() != null) {
-            tooltipRow(ctx, tx, ty + 50, tw, "Recorded tier", point.tier(), "", null, 0xFF000000 | point.color());
-            tooltipRow(ctx, tx, ty + 63, tw, "Progress", point.progressText(), progressDelta, point.trDelta(), TEXT_WHITE);
+            tooltipRow(ctx, tx, ty + 50, tw, "Recorded tier", point.tier(), "", null, 0xFF000000 | point.color(), alpha);
+            tooltipRow(ctx, tx, ty + 63, tw, "Progress", point.progressText(), progressDelta, point.trDelta(), TEXT_WHITE, alpha);
         }
         ctx.fill(graphXPositions[idx] - 3, graphYPositions[idx] - 3,
-                graphXPositions[idx] + 4, graphYPositions[idx] + 4, 0xFFFFFFFF);
+                graphXPositions[idx] + 4, graphYPositions[idx] + 4, LoadingVisuals.fade(0xFFFFFFFF, alpha));
         ctx.fill(graphXPositions[idx] - 2, graphYPositions[idx] - 2,
-                graphXPositions[idx] + 3, graphYPositions[idx] + 3, ACCENT_GOLD);
+                graphXPositions[idx] + 3, graphYPositions[idx] + 3, LoadingVisuals.fade(ACCENT_GOLD, alpha));
     }
 
-    private void tooltipRow(GuiGraphicsExtractor ctx, int x, int y, int w, String label, String value, String delta, Integer change, int color) {
-        ctx.text(font, label, x + 8, y, 0xFFB9AA8B, true);
+    private void tooltipRow(GuiGraphicsExtractor ctx, int x, int y, int w, String label, String value, String delta, Integer change, int color, float alpha) {
+        ctx.text(font, label, x + 8, y, LoadingVisuals.fade(0xFFB9AA8B, alpha), true);
         int right = x + w - 8;
         int deltaWidth = font.width(delta);
         int valueWidth = Math.max(1, right - deltaWidth - 8 - (x + 83));
-        ctx.text(font, font.plainSubstrByWidth(value, valueWidth), x + 83, y, color, true);
+        ctx.text(font, font.plainSubstrByWidth(value, valueWidth), x + 83, y, LoadingVisuals.fade(color, alpha), true);
         int deltaColor = change == null || change == 0 ? TEXT_WHITE : change > 0 ? 0xFF4ADE80 : 0xFFF87171;
-        ctx.text(font, delta, right - deltaWidth, y, deltaColor, true);
+        ctx.text(font, delta, right - deltaWidth, y, LoadingVisuals.fade(deltaColor, alpha), true);
     }
 
     private static String signed(int value) {
@@ -639,6 +796,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             historyPoints = null;
             graphXPositions = null;
             graphYPositions = null;
+            tableShownAt = LoadingVisuals.now();
             init();
         } else {
             minecraft.gui.setScreen(parent);

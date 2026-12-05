@@ -25,7 +25,9 @@ public record TierPalettes(List<Preset> presets, int active) {
                     0x5CF293, 0x17DD62, 0x11A047, 0xE04F49, 0xD34B45, 0xC0433D, 0xDB8B6E, 0xB4684D, 0x8C4E38),
             MATERIAL_PRESET,
             chart("Preset 5", 0xFFC3DD, 0xF28FB7, 0xDA679F, 0xE3D2FF, 0xBBA1F2, 0x987BD9,
-                    0xAAD9FF, 0x7AB9F1, 0x5696D9, 0xA4F5E9, 0x70D7C9, 0x45B2AB, 0xFFF3B0, 0xE8D385, 0xC8AC65)
+                    0xAAD9FF, 0x7AB9F1, 0x5696D9, 0xA4F5E9, 0x70D7C9, 0x45B2AB, 0xFFF3B0, 0xE8D385, 0xC8AC65),
+            chart("Preset 6", 0x857A7E, 0x6B6165, 0x544B4F, 0x9EEFFE, 0x56CDDF, 0x39A9CC,
+                    0x55D483, 0x36BC67, 0x1C9D4B, 0xFFCA45, 0xE0B03A, 0xC29830, 0xDB8B6E, 0xB4684D, 0x8C4E38)
     ), 0);
 
     public record Preset(String name, Map<HqTiersRanks, Integer> colors) {
@@ -58,6 +60,16 @@ public record TierPalettes(List<Preset> presets, int active) {
             for (int suffix = 2; !nameAvailable(name, false); suffix++) name = preset.name() + " (" + suffix + ")";
             next.add(new Preset(name, preset.colors()));
         }
+        return new TierPalettes(next, isCustom() ? next.size() + 1 : active);
+    }
+
+    TierPalettes withNetheritePreset() {
+        var preset = DEFAULTS.presets.get(5);
+        if (presets.stream().anyMatch(existing -> existing.colors().equals(preset.colors()))) return this;
+        var next = new ArrayList<>(presets);
+        String name = preset.name();
+        for (int suffix = 2; !nameAvailable(name, false); suffix++) name = preset.name() + " (" + suffix + ")";
+        next.add(new Preset(name, preset.colors()));
         return new TierPalettes(next, isCustom() ? next.size() + 1 : active);
     }
 

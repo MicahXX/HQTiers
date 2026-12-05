@@ -22,6 +22,7 @@ import me.micahcode.hqtiers.client.model.HqTiersRanks;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import me.micahcode.hqtiers.client.nametag.NametagComposer;
 import me.micahcode.hqtiers.client.nametag.NametagParts;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -73,6 +74,8 @@ final class NametagLayoutOptions {
             () -> HqTiersClientConfig.redNegativeTr, v -> HqTiersClientConfig.redNegativeTr = v);
     private final Option<Boolean> posLabel = toggle("Position prefix", "Show # before the gamemode position.", false,
             () -> HqTiersClientConfig.positionLabelEnabled, v -> HqTiersClientConfig.positionLabelEnabled = v);
+    private final Option<Boolean> bold = toggle("Bold stats", "Make the tier, rating and position text thicker. Icons stay the same.", false,
+            () -> HqTiersClientConfig.boldStats, v -> HqTiersClientConfig.boldStats = v);
     private final Option<Boolean> globalLabel = toggle("Global rank prefix", "Show # before the additional global rank.", true,
             () -> HqTiersClientConfig.globalRankLabelEnabled, v -> HqTiersClientConfig.globalRankLabelEnabled = v);
 
@@ -113,7 +116,7 @@ final class NametagLayoutOptions {
     ConfigCategory category() {
         var visible = ConfigCategory.createBuilder().name(Component.literal("Nametag layout")).option(presets.selector).option(order)
                 .group(OptionGroup.createBuilder().name(Component.literal("Spacing and labels"))
-                        .option(spacing).option(divider).option(trLabel).option(negativeTr).option(posLabel).option(globalLabel).build())
+                        .option(spacing).option(divider).option(bold).option(trLabel).option(negativeTr).option(posLabel).option(globalLabel).build())
                 .group(presets.management(settings, colors))
                 .build();
         var bindings = ConfigCategory.createBuilder().name(visible.name()).groups(visible.groups())
@@ -253,19 +256,23 @@ final class NametagLayoutOptions {
             }
             Component value = switch (row.kind()) {
                 case GAMEMODE_ICON -> HqTiersFormatter.icon(sampleLadder, icons.pendingValue());
-                case TIER -> global ? Component.literal("#3299") : sample(sampleTier.name(), colors.tier, rgb);
-                case ELO -> global ? Component.empty() : NametagComposer.rating(-4, false, trLabel.pendingValue(),
-                        negativeTr.pendingValue(), colors.rating.pendingValue() ? rgb : 0xFFFFFF);
-                case POSITION -> global && hasTier ? Component.empty() : global ? Component.literal("#3299")
-                        : sample(posLabel.pendingValue() ? "#123" : "123", colors.position, rgb);
+                case TIER -> bolded(global ? Component.literal("#3299") : sample(sampleTier.name(), colors.tier, rgb));
+                case ELO -> global ? Component.empty() : bolded(NametagComposer.rating(-4, false, trLabel.pendingValue(),
+                        negativeTr.pendingValue(), colors.rating.pendingValue() ? rgb : 0xFFFFFF));
+                case POSITION -> global && hasTier ? Component.empty() : bolded(global ? Component.literal("#3299")
+                        : sample(posLabel.pendingValue() ? "#123" : "123", colors.position, rgb));
                 case GLOBAL_RANK -> global ? Component.empty() : Component.empty().append(HqTiersFormatter.icon("GLOBAL", icons.pendingValue()))
-                        .append(globalLabel.pendingValue() ? " #3299" : " 3299");
+                        .append(" ").append(bolded(Component.literal(globalLabel.pendingValue() ? "#3299" : "3299")));
                 case SEPARATOR -> throw new IllegalStateException("Divider already handled");
             };
             line.append(row.kind(), value);
         }
         var name = Component.literal(Minecraft.getInstance().getUser().getName());
         return statPosition.pendingValue().lines(new NametagParts(left.text(), right.text()), name, divider.pendingValue());
+    }
+
+    private Component bolded(Component value) {
+        return bold.pendingValue() ? value.copy().withStyle(ChatFormatting.BOLD) : value;
     }
 
     private static Component sample(String value, Option<Boolean> colored, int rgb) {

@@ -22,6 +22,8 @@ import com.google.gson.JsonObject;
 import me.micahcode.hqtiers.Hqtiers;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.model.HqTiersRankSystem;
+import me.micahcode.hqtiers.client.model.HqTiersRanks;
+import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import net.minecraft.client.Minecraft;
 
 public final class HqTiersLeaderboardClient {
@@ -137,10 +139,20 @@ public final class HqTiersLeaderboardClient {
                     ? object.getAsJsonArray("tiers") : new JsonArray();
             String uuid = string(object, "uuid", "");
             if (uuid.isBlank()) continue;
+            List<Tier> tags = new ArrayList<>();
+            for (JsonElement tier : tiers) {
+                if (!tier.isJsonObject()) continue;
+                JsonObject tierObject = tier.getAsJsonObject();
+                String gametype = string(tierObject, "gametype", null);
+                if (gametype == null) continue;
+                String ladder = HqTiersClientConfig.fromApiLadder(gametype.toUpperCase(Locale.ROOT));
+                if (!HqTiersFormatter.isGamemode(ladder)) continue;
+                tags.add(new Tier(ladder, string(tierObject, "tier", null), string(tierObject, "tierColor", null)));
+            }
             entries.add(new Entry(intValue(object, "rank", 0), uuid, string(object, "name", "Unknown"),
                     HqTiersRankSystem.progressText(intValue(object, "tr", 0),
                             "percent".equals(string(object, "trUnit", "")), false), string(object, "tier", null), string(object, "tierColor", null),
-                    intValue(object, "points", 0), tiers.size()));
+                    intValue(object, "points", 0), tiers.size(), List.copyOf(tags)));
         }
         JsonObject page = root.getAsJsonObject("page");
         boolean hasMore = page != null && page.has("hasNext") && page.get("hasNext").getAsBoolean();
@@ -160,7 +172,18 @@ public final class HqTiersLeaderboardClient {
         return value == null || value.isJsonNull() ? fallback : value.getAsInt();
     }
 
-    public record Entry(int position, String uuid, String name, String progressText, String tierName, String tierColorHex, int points, int gamemodes) {
+    public record Tier(String ladder, String tierName, String tierColorHex) {
+        public HqTiersRanks rank() {
+            return HqTiersRankSystem.normalizeRank(tierName);
+        }
+
+        public int colorInt() {
+            return HqTiersRankSystem.displayColor(rank(), tierColorHex);
+        }
+    }
+
+    public record Entry(int position, String uuid, String name, String progressText, String tierName, String tierColorHex, int points, int gamemodes,
+                        List<Tier> tiers) {
         public String tierLabel() {
             if (tierName != null && !tierName.isBlank() && !tierName.equalsIgnoreCase("Unranked")) {
                 return tierName;
