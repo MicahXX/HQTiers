@@ -8,8 +8,12 @@ import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
 import me.micahcode.hqtiers.client.model.PvphqKit;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.Comparator;
 
 public class HqTiersClient implements ClientModInitializer {
+    private static final double NEARBY_SQR = 32 * 32;
     private int prefetchTicks;
     private boolean leaderboardWarmed;
 
@@ -29,7 +33,13 @@ public class HqTiersClient implements ClientModInitializer {
             }
             cache.get(client.player.getUUID());
             if (!HqTiersClientConfig.nametagEnabled && !HqTiersClientConfig.tabListEnabled) return;
-            client.level.players().forEach(player -> cache.get(player.getUUID()));
+            var self = client.player;
+            client.level.players().stream()
+                    .sorted(Comparator.comparingDouble((Player player) -> player.distanceToSqr(self)).reversed())
+                    .forEach(player -> {
+                        if (player.distanceToSqr(self) <= NEARBY_SQR) cache.fetchVisible(player.getUUID());
+                        else cache.get(player.getUUID());
+                    });
         });
     }
 }
