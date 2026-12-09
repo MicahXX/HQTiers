@@ -352,7 +352,7 @@ final class PlayerComparisonScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean focused) {
-        if (click.button() == 0) {
+        if (click.isLeftMouse()) {
             int labelWidth = Math.min(90, panelWidth() / 4);
             int columnWidth = (panelWidth() - labelWidth) / 2;
             int x1 = left() + labelWidth;

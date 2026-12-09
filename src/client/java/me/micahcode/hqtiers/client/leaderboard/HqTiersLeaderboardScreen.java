@@ -527,7 +527,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean focused) {
-        if (click.button() == 0) {
+        if (click.isLeftMouse()) {
             HqTiersLeaderboardClient.Entry entry = rowAt(click.x(), click.y());
             if (entry != null && minecraft != null) {
                 if (selectingPlayers) {
