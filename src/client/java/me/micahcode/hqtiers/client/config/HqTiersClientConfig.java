@@ -63,6 +63,7 @@ public final class HqTiersClientConfig {
     public static boolean coloredTier = true;
     public static boolean coloredPosition = true;
     public static boolean boldStats = false;
+    public static boolean statsKeyRestored = false;
     public static List<NametagComponent> nametagOrder = defaultNametagOrder();
     public static boolean showUnranked = false;
 
@@ -164,6 +165,7 @@ public final class HqTiersClientConfig {
             coloredTier = data.coloredTier;
             coloredPosition = data.coloredPosition;
             boldStats = data.boldStats;
+            statsKeyRestored = data.statsKeyRestored;
             shortTierNames = data.shortTierNames;
             eloEnabled = data.eloEnabled;
             eloLabelEnabled = data.eloLabelEnabled;
@@ -396,6 +398,7 @@ public final class HqTiersClientConfig {
         boolean coloredTier = true;
         boolean coloredPosition = true;
         boolean boldStats = false;
+        boolean statsKeyRestored = false;
         boolean showUnranked = false;
 
         static Data fromCurrent() {
@@ -443,6 +446,7 @@ public final class HqTiersClientConfig {
             data.coloredTier = HqTiersClientConfig.coloredTier;
             data.coloredPosition = HqTiersClientConfig.coloredPosition;
             data.boldStats = HqTiersClientConfig.boldStats;
+            data.statsKeyRestored = HqTiersClientConfig.statsKeyRestored;
             data.showUnranked = HqTiersClientConfig.showUnranked;
             return data;
         }

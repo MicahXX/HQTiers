@@ -85,6 +85,7 @@ public final class HqTiersLeaderboardClient {
             state.loading = false;
             if (throwable != null) {
                 state.error = "Could not load leaderboard. Retry with Refresh.";
+                if (replace) state.nextRefresh = System.currentTimeMillis() + 5_000;
                 Hqtiers.logger.warn("Failed to load HQTiers leaderboard for {} page {}", ladder, page, throwable);
                 return;
             }
