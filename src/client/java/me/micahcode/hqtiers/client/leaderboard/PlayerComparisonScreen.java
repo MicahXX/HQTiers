@@ -170,6 +170,25 @@ final class PlayerComparisonScreen extends Screen {
         }));
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        retryStats(first);
+        retryStats(second);
+    }
+
+    private void retryStats(Column column) {
+        if (column.uuid == null || column.stats != null || column.loading()) return;
+        var cache = HqTiersClientState.cache();
+        var stats = cache.get(column.uuid).orElse(null);
+        if (stats != null) {
+            column.status = "";
+            update(column, stats);
+        } else if (cache.status(column.uuid) == HqTiersCache.Status.FAILED) {
+            cache.fetchVisible(column.uuid);
+        }
+    }
+
     private void loadStats(Column column, int request, UUID uuid) {
         var cache = HqTiersClientState.cache();
         column.uuid = uuid;
