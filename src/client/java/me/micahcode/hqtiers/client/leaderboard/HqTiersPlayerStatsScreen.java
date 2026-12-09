@@ -143,7 +143,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         if (selectedLadder == null && displayedStats != null) addLadderButtons(displayedStats);
 
         if (selectedLadder != null) addRangeButtons(backWidth);
-        if (selectedLadder != null && historyFailed) {
+        if (selectedLadder != null && historyFailed && displayedStats != null) {
             addRenderableWidget(Button.builder(Component.literal("Retry history"), button -> {
                 loadHistory();
                 init();
@@ -158,9 +158,12 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     public void tick() {
         super.tick();
         HqTiersStats stats = HqTiersClientState.cache().get(uuid).orElse(null);
+        if (stats == null && HqTiersClientState.cache().status(uuid) == HqTiersCache.Status.FAILED) {
+            HqTiersClientState.cache().fetchVisible(uuid);
+        }
         if (stats != displayedStats) {
             displayedStats = stats;
-            if (selectedLadder == null) init();
+            if (selectedLadder == null || historyFailed) init();
         }
     }
 
@@ -505,7 +508,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             return;
         }
         if (historyPoints == null || historyPoints.isEmpty()) {
-            ctx.centeredText(font, Component.literal(historyFailed ? "Could not load history." : historyRange == HistoryRange.ALL_TIME ? "No history data." : "No matches in this period."), width / 2, gt + gh / 2 - 4, TEXT_DIM);
+            ctx.centeredText(font, Component.literal(historyFailed ? "Could not load history." : historyRange == HistoryRange.ALL_TIME ? "No history data." : "No matches in this period."), width / 2, gt + gh / 2 - (historyFailed ? 16 : 4), TEXT_DIM);
             return;
         }
 
