@@ -39,7 +39,7 @@ public class PlayerListHudMixin {
         if (!stripped.startsWith("|")) return name;
         int[] skip = {raw.length() - stripped.substring(1).stripLeading().length()};
         var result = Component.empty();
-        name.visit((style, text) -> {
+        name.visitUnbounded((style, text) -> {
             int cut = Math.min(skip[0], text.length());
             skip[0] -= cut;
             if (cut < text.length()) result.append(Component.literal(text.substring(cut)).setStyle(style));

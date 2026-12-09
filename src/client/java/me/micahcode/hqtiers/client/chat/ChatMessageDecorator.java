@@ -88,7 +88,7 @@ public final class ChatMessageDecorator {
         var name = Component.empty();
         var body = Component.empty();
         int[] remaining = {header.end()};
-        message.visit((style, text) -> {
+        message.visitUnbounded((style, text) -> {
             int split = Math.min(remaining[0], text.length());
             if (split > 0) name.append(Component.literal(text.substring(0, split)).setStyle(style));
             if (split < text.length()) body.append(Component.literal(text.substring(split)).setStyle(style));
@@ -153,7 +153,7 @@ public final class ChatMessageDecorator {
         UUID[] sender = {null};
         boolean[] ambiguous = {false};
         int[] offset = {0};
-        message.visit((style, text) -> {
+        message.visitUnbounded((style, text) -> {
             if (offset[0] >= headerEnd) return Optional.of(Boolean.TRUE);
             offset[0] += text.length();
             if (!text.isBlank() && style.getHoverEvent() instanceof HoverEvent.ShowEntity hover

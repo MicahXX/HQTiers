@@ -149,11 +149,14 @@ public final class HqTiersLeaderboardScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
+        float delta = context.partialTicks();
         if (scrollOffset == 0 && searchText().isBlank()) leaderboardClient.load(ladder);
 
         context.fill(0, 0, width, height, 0xF0100C05);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         HqTiersLeaderboardClient.PageState state = leaderboardClient.state(ladder);
         List<HqTiersLeaderboardClient.Entry> entries = state.entries();

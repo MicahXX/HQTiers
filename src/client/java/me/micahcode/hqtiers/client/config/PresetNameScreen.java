@@ -63,8 +63,11 @@ final class PresetNameScreen extends Screen {
         return super.keyPressed(key);
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        super.extractRenderState(g, mx, my, delta);
+    @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float delta = g.partialTicks();
+        super.extractRenderState(g);
         g.centeredText(font, title, width / 2, name.getY() - 18, 0xFFFFFFFF);
         if (!draft.isBlank() && !done.active)
             g.centeredText(font, "That name is already in use", width / 2, name.getY() + 24, 0xFFFFAAAA);

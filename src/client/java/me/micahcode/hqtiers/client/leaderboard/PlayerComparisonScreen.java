@@ -184,7 +184,10 @@ final class PlayerComparisonScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX();
+        int my = ctx.mouseY();
+        float delta = ctx.partialTicks();
         int left = left();
         int right = left + panelWidth();
         int labelWidth = Math.min(90, panelWidth() / 4);
@@ -194,7 +197,7 @@ final class PlayerComparisonScreen extends Screen {
         ctx.fill(left, topInset() + 52, right, panelBottom() - 28, 0xCC1A1408);
         ctx.fill(left, topInset() + 52, right, topInset() + 68, 0xDD2A1E0C);
         ctx.fill(left, topInset() + 67, right, topInset() + 68, 0xFFD4AF37);
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
         int x1 = left + labelWidth;
         int x2 = x1 + columnWidth;
         draw(ctx, "Ladder", left + 2, topInset() + 56, 0xFFFFE7A3);

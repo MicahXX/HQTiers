@@ -243,7 +243,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx) {
+        int mx = ctx.mouseX();
+        int my = ctx.mouseY();
+        float delta = ctx.partialTicks();
         int pl = panelLeft(), pr = panelRight();
         int ht = headerTop(), hb = headerBottom();
         int tt = tableTop(), tb = tableBottom();
@@ -266,7 +269,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         ctx.centeredText(font, Component.literal("HQTIERS  STATS"), width / 2, ht + 6, TEXT_TITLE);
         ctx.centeredText(font, Component.literal(trim(fallbackName, compact() ? 20 : 40)), width / 2, ht + (compact() ? 17 : 20), TEXT_WHITE);
 
-        super.extractRenderState(ctx, mx, my, delta);
+        super.extractRenderState(ctx);
 
         var statsOpt = HqTiersClientState.cache().get(uuid);
         if (statsOpt.isEmpty()) {

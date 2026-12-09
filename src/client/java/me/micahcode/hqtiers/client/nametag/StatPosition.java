@@ -31,7 +31,7 @@ public enum StatPosition {
         int split = offset < 0 ? plain.length() : offset;
         MutableComponent before = Component.empty(), after = Component.empty();
         int[] remaining = {split};
-        text.visit((style, value) -> {
+        text.visitUnbounded((style, value) -> {
             int cut = Math.min(remaining[0], value.length());
             if (cut > 0) before.append(Component.literal(value.substring(0, cut)).setStyle(style));
             if (cut < value.length()) after.append(Component.literal(value.substring(cut)).setStyle(style));

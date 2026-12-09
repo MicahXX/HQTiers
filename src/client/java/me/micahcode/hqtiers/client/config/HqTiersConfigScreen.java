@@ -72,14 +72,14 @@ public final class HqTiersConfigScreen {
                 addWidget(tabNavigationBar);
             }
 
-            @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+            @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
                 int headerHeight = tabArea.top() + 1;
                 graphics.enableScissor(0, headerHeight, width, height);
-                super.extractRenderState(graphics, mouseX, mouseY, delta);
+                super.extractRenderState(graphics);
                 graphics.disableScissor();
                 graphics.fill(0, 0, width, headerHeight, 0xFF080808);
                 graphics.enableScissor(0, 0, width, headerHeight);
-                tabNavigationBar.extractRenderState(graphics, mouseX, mouseY, delta);
+                tabNavigationBar.extractRenderState(graphics);
                 graphics.disableScissor();
             }
         };

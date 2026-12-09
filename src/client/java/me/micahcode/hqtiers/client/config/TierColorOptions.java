@@ -299,7 +299,7 @@ final class TierColorOptions {
             reset.active = selected != null && previewRgb(selected) != HqTiersRankSystem.tierColor(selected);
             if (editing) {
                 editor.setDimension(editor.getDimension());
-                editor.extractRenderState(graphics, -1, -1, 0);
+                graphics.extractWithoutMouse(() -> editor.extractRenderState(graphics));
             }
         }
 
@@ -310,10 +310,10 @@ final class TierColorOptions {
                 this.rank = rank;
                 setTooltip(Tooltip.create(Component.literal("Choose a color for " + rank.name())));
             }
-            @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+            @Override protected void extractContents(GuiGraphicsExtractor g) {
                 var color = new Color(previewRgb(rank));
                 int x = getX(), y = getY(), right = x + getWidth(), bottom = y + getHeight();
-                int border = rank == selected ? 0xFFFFFFFF : isHoveredOrFocused() ? 0xFFACB4BD : 0xFF697079;
+                int border = rank == selected ? 0xFFFFFFFF : (isHovered() || isFocused()) ? 0xFFACB4BD : 0xFF697079;
                 g.fill(x, y, right, bottom, border);
                 g.fill(x + 1, y + 1, right - 1, bottom - 1, color.getRGB());
                 if (isHovered()) g.requestCursor(CursorTypes.POINTING_HAND);

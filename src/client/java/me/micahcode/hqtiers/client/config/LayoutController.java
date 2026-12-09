@@ -12,6 +12,7 @@ import me.micahcode.hqtiers.client.config.NametagLayoutOptions.Row;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarratableEntry.NarrationPriority;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
@@ -132,7 +133,9 @@ record LayoutController(Option<List<Row>> option) implements Controller<List<Row
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            int mx = g.mouseX();
+            int my = g.mouseY();
             var rows = option.pendingValue();
             int start = getDimension().x();
             g.text(textRenderer, "Stat", start + 4, getDimension().y() + 4, 0xFFCCCCCC);
@@ -287,7 +290,7 @@ record LayoutController(Option<List<Row>> option) implements Controller<List<Row
         @Override public void setFocused(boolean value) { focused = value; }
         @Override public void unfocus() { focused = false; draggedRow = -1; }
         @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return focused ? null : ComponentPath.leaf(this); }
-        @Override public NarrationPriority narrationPriority() { return focused ? NarrationPriority.FOCUSED : NarrationPriority.NONE; }
+        @Override public NarrationPriority narrationPriority(NarrationTrigger trigger) { return focused ? NarrationPriority.FOCUSED : NarrationPriority.NONE; }
 
         @Override
         public void updateNarration(NarrationElementOutput out) {

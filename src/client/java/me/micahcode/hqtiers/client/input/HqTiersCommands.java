@@ -7,10 +7,14 @@ import me.micahcode.hqtiers.client.fetching.MojangProfileResolver;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import me.micahcode.hqtiers.client.model.HqTiersLadder;
 
 import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
@@ -21,17 +25,28 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 public final class HqTiersCommands {
     private static final SuggestionProvider<FabricClientCommandSource> PLAYERS =
-            (context, builder) -> SharedSuggestionProvider.suggest(context.getSource().getOnlinePlayerNames(), builder);
+            (context, builder) -> suggest(onlinePlayerNames(), builder);
     private static final SuggestionProvider<FabricClientCommandSource> LADDERS =
-            (context, builder) -> SharedSuggestionProvider.suggest(
+            (context, builder) -> suggest(
                     HqTiersLadder.ranked().stream().map(ladder -> ladder.name().toLowerCase(Locale.ROOT)), builder);
 
     private HqTiersCommands() {
+    }
+
+    private static Stream<String> onlinePlayerNames() {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return Stream.empty();
+        return connection.getOnlinePlayers().stream().map(entry -> HqTiersMinecraftCompat.profileName(entry.getProfile()));
+    }
+
+    private static CompletableFuture<Suggestions> suggest(Stream<String> values, SuggestionsBuilder builder) {
+        String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+        values.filter(value -> value.toLowerCase(Locale.ROOT).startsWith(remaining)).forEach(builder::suggest);
+        return builder.buildFuture();
     }
 
     // d1 way to register commands, could be done better

@@ -5,13 +5,13 @@ import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.CustomTabProvider;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.gui.YACLScreen;
-import net.minecraft.client.gui.components.tabs.Tab;
+import dev.isxander.yacl3.gui.tab.TabExt;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BiFunction;
 
-record SettingsCategory(ConfigCategory options, BiFunction<YACLScreen, ScreenRectangle, Tab> factory)
+record SettingsCategory(ConfigCategory options, BiFunction<YACLScreen, ScreenRectangle, TabExt> factory)
         implements ConfigCategory, CustomTabProvider {
     static class AlignedTab extends YACLScreen.CategoryTab {
         AlignedTab(YACLScreen screen, ConfigCategory category, ScreenRectangle area) {
@@ -27,5 +27,5 @@ record SettingsCategory(ConfigCategory options, BiFunction<YACLScreen, ScreenRec
     @Override public Component name() { return options.name(); }
     @Override public Component tooltip() { return options.tooltip(); }
     @Override public ImmutableList<OptionGroup> groups() { return options.groups(); }
-    @Override public Tab createTab(YACLScreen screen, ScreenRectangle area) { return factory.apply(screen, area); }
+    @Override public TabExt createTab(YACLScreen screen, ScreenRectangle area) { return factory.apply(screen, area); }
 }
