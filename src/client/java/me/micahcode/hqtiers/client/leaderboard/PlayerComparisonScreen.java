@@ -1,5 +1,6 @@
 package me.micahcode.hqtiers.client.leaderboard;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import me.micahcode.hqtiers.client.fetching.HqTiersCache;
 import me.micahcode.hqtiers.client.fetching.MojangProfileResolver;
 import me.micahcode.hqtiers.client.model.HqTiersStats;
@@ -349,7 +350,7 @@ final class PlayerComparisonScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean focused) {
-        if (click.button() == 0) {
+        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int labelWidth = Math.min(90, panelWidth() / 4);
             int columnWidth = (panelWidth() - labelWidth) / 2;
             int x1 = left() + labelWidth;

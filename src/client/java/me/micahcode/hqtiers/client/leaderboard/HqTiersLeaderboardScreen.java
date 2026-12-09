@@ -1,5 +1,6 @@
 package me.micahcode.hqtiers.client.leaderboard;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Comparator;
 import java.util.List;
 import java.util.ArrayList;
@@ -524,7 +525,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean focused) {
-        if (click.button() == 0) {
+        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             HqTiersLeaderboardClient.Entry entry = rowAt(click.x(), click.y());
             if (entry != null && minecraft != null) {
                 if (selectingPlayers) {
