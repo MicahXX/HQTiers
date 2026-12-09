@@ -41,7 +41,7 @@ public final class HqTiersKeybinds {
 
         KeyMapping viewStats = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
                 "key.hqtiers.view_stats",
-                InputConstants.UNKNOWN.getValue()
+                InputConstants.KEY_K
         ));
 
         KeyMapping tablist = KeyMappingHelper.registerKeyMapping(HqTiersMinecraftCompat.keyBinding(
@@ -66,6 +66,7 @@ public final class HqTiersKeybinds {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             unbindAdvancementsIfConflicting(client.options, leaderboard);
+            if (!HqTiersClientConfig.statsKeyRestored) restoreStatsKey(client.options, viewStats);
 
             while (leaderboard.consumeClick()) {
                 if (client.gui.screen() instanceof HqTiersPlayerStatsScreen) {
@@ -204,6 +205,16 @@ public final class HqTiersKeybinds {
             ).withStyle(ChatFormatting.GOLD);
             client.gui.hud.setOverlayMessage(msg, false);
         }
+    }
+
+    private static void restoreStatsKey(Options options, KeyMapping viewStats) {
+        HqTiersClientConfig.statsKeyRestored = true;
+        if (viewStats.isUnbound()) {
+            viewStats.setKey(viewStats.getDefaultKey());
+            KeyMapping.resetMapping();
+            options.save();
+        }
+        HqTiersClientConfig.save();
     }
 
     // disables advancements if it coincides with leaderboard keybind
