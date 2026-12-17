@@ -29,7 +29,7 @@ import java.util.Optional;
 public class TextDisplayEntityRendererMixin {
 
     // we need it like this as some servers like PvPHQ modify the nametag or build it on their own
-    // and this method is the best for that and also servers that don't sdo that
+    // and this method is the best for that and also servers that don't do that
     @Unique
     private static final String LUNAR_MOD_ID = "ichor";
 
