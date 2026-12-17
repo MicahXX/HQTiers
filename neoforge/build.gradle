@@ -22,7 +22,7 @@ neoForge {
 }
 
 dependencies {
-    implementation("dev.isxander:yet-another-config-lib:${yacl_neoforge_version}")
+    jarJar(implementation("me.micahcode:soloconfiglib-neoforge:${soloconfiglib_version}"))
 }
 
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)

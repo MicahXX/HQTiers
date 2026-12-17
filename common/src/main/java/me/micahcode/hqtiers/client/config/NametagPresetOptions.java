@@ -1,134 +1,124 @@
 package me.micahcode.hqtiers.client.config;
 
-import dev.isxander.yacl3.api.Binding;
-import dev.isxander.yacl3.api.ButtonOption;
-import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.OptionDescription;
-import dev.isxander.yacl3.api.OptionGroup;
-import dev.isxander.yacl3.gui.YACLScreen;
-import dev.isxander.yacl3.gui.controllers.cycling.ICyclingController;
-import dev.isxander.yacl3.impl.SimpleStateManager;
 import me.micahcode.hqtiers.client.config.NametagPresets.Entry;
 import me.micahcode.hqtiers.client.config.NametagPresets.Layout;
-import dev.isxander.yacl3.gui.utils.GuiUtils;
-import net.minecraft.client.gui.screens.ConfirmScreen;
+import me.micahcode.soloconfiglib.api.Group;
+import me.micahcode.soloconfiglib.api.gui.ControlContext;
+import me.micahcode.soloconfiglib.api.option.ChoiceOption;
+import me.micahcode.soloconfiglib.api.option.CustomOption;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/**
+ * Built-in and saved nametag layouts. Picking one rewrites the other layout options. The
+ * selector shows whichever preset matches the current settings.
+ */
 final class NametagPresetOptions {
-    final Option<NametagPresets> selector;
+    final CustomOption<NametagPresets> selector;
     private final Supplier<Layout> snapshot;
-    private final Option<IconSet> icons;
     private final BiConsumer<Layout, TierPalettes.Preset> apply;
+    private final ChoiceOption<IconSet> icons;
 
-    NametagPresetOptions(Supplier<Layout> snapshot, BiConsumer<Layout, TierPalettes.Preset> apply, Option<IconSet> icons) {
+    NametagPresetOptions(Supplier<Layout> snapshot, BiConsumer<Layout, TierPalettes.Preset> apply, ChoiceOption<IconSet> icons) {
         this.snapshot = snapshot;
         this.apply = apply;
         this.icons = icons;
-        var binding = Binding.generic(NametagPresets.EMPTY, () -> HqTiersClientConfig.nametagPresets,
-                value -> HqTiersClientConfig.nametagPresets = value);
-        var state = new SimpleStateManager<NametagPresets>(binding) {
-            @Override public void resetToDefault(ResetAction action) { reset(); }
-            @Override public boolean isDefault() { return "Default".equals(get().active(snapshot.get())); }
-        };
-        selector = Option.<NametagPresets>createBuilder().name(Component.literal("Layout preset"))
-                .description(OptionDescription.of(Component.literal("Custom keeps your personal layout and colors. PvPHQ uses those colors with PvPHQ icons.")))
-                .stateManager(state).customController(Selector::new).build();
+        selector = new CustomOption<>("nametagPreset", NametagPresets.EMPTY, HqTiersConfigScreen.unstored(NametagPresets.EMPTY),
+                (context, option) -> new PickerControl(context, this::names, this::activeIndex, index -> select(index, false)))
+                .name("Layout preset")
+                .description("Custom keeps your personal layout and colors. PvPHQ uses those colors with PvPHQ icons.")
+                .bind(() -> HqTiersClientConfig.nametagPresets, value -> HqTiersClientConfig.nametagPresets = value)
+                .resetWith(() -> select(0, true), value -> "Default".equals(value.active(snapshot.get())));
     }
 
-    void reset() {
-        select(0, true);
+    /** The built-in "Default" entry is the player's own layout, so it's shown as "Custom". */
+    private static Component label(String name) {
+        return Component.literal("Default".equals(name) ? "Custom" : name);
+    }
+
+    private List<Component> names() {
+        return selector.pending().entries().stream().map(entry -> label(entry.name())).toList();
+    }
+
+    private String activeName() {
+        return selector.pending().active(snapshot.get());
+    }
+
+    private int activeIndex() {
+        var entries = selector.pending().entries();
+        String name = activeName();
+        for (int i = 0; i < entries.size(); i++) if (entries.get(i).name().equals(name)) return i;
+        return 0;
+    }
+
+    private boolean activeIsSaved() {
+        String name = activeName();
+        return selector.pending().saved().stream().anyMatch(entry -> entry.name().equals(name));
     }
 
     private void select(int index, boolean reset) {
-        var library = selector.pendingValue();
+        var library = selector.pending();
         var current = snapshot.get();
         var active = library.active(current);
         var target = library.entries().get(index);
         var previous = library.rememberPalette(current);
-        var previousIcons = library.rememberIcons(icons.pendingValue());
+        var previousIcons = library.rememberIcons(icons.pending());
         var custom = active.equals("Custom") ? current : library.custom();
         if (reset) custom = null;
         var layout = index == 0 && custom != null ? custom : target.layout();
         apply.accept(layout, NametagPresets.usesDefaultPalette(target.name()) ? previous : target.layout().palette());
-        icons.requestSet(target.name().equals("PvPHQ") ? IconSet.PVPHQ : previousIcons);
-        selector.requestSet(new NametagPresets(library.saved(), target.name(), custom, previous, previousIcons));
+        icons.setPending(target.name().equals("PvPHQ") ? IconSet.PVPHQ : previousIcons);
+        selector.setPending(new NametagPresets(library.saved(), target.name(), custom, previous, previousIcons));
     }
 
-    private final class Selector implements ICyclingController<NametagPresets> {
-        private final Option<NametagPresets> option;
-        Selector(Option<NametagPresets> option) { this.option = option; }
-        @Override public Option<NametagPresets> option() { return option; }
-        @Override public Component formatValue() {
-            var active = option.pendingValue().active(snapshot.get());
-            return Component.literal("Default".equals(active) ? "Custom" : active);
-        }
-        @Override public int getPendingValue() {
-            var name = option.pendingValue().active(snapshot.get());
-            var entries = option.pendingValue().entries();
-            for (int i = 0; i < entries.size(); i++) if (entries.get(i).name().equals(name)) return i;
-            return 0;
-        }
-        @Override public int getCycleLength() { return option.pendingValue().entries().size(); }
-        @Override public void setPendingValue(int index) { select(index, false); }
+    void addManagement(Group group) {
+        group.button("saveLayout", context -> name(context, false))
+                .name("Save as preset")
+                .description("Store the current layout and colors under a new name.")
+                .label("Save…");
+        group.button("renameLayout", context -> name(context, true))
+                .name("Rename preset")
+                .label("Rename…")
+                .visibleWhen(this::activeIsSaved);
+        group.button("deleteLayout", this::delete)
+                .name("Delete preset")
+                .description("Your current layout and colors stay applied.")
+                .label("Delete")
+                .confirmFirst(Component.literal("Your current layout and colors stay applied."))
+                .visibleWhen(this::activeIsSaved);
     }
 
-    private static ButtonOption action(String name, Consumer<YACLScreen> callback) {
-        return ButtonOption.createBuilder().name(Component.literal(name)).text(Component.literal("\u2026"))
-                .action((screen, option) -> callback.accept(screen)).build();
+    private void delete(ControlContext context) {
+        var library = selector.pending();
+        String active = activeName();
+        var saved = library.saved().stream().filter(entry -> !entry.name().equals(active)).toList();
+        context.batch(() -> selector.setPending(
+                new NametagPresets(saved, "Custom", snapshot.get(), library.defaultPalette(), library.defaultIcons())));
     }
 
-    OptionGroup management(List<Option<?>> settings, TierColorOptions colors) {
-        var create = action("Save as preset", screen -> name(screen, false));
-        var rename = action("Rename preset", screen -> name(screen, true));
-        var delete = action("Delete preset", screen -> {
-            var library = selector.pendingValue();
-            var active = library.active(snapshot.get());
-            if (!isSaved(library, active)) return;
-            GuiUtils.setScreen(new ConfirmScreen(confirmed -> {
-                if (confirmed) {
-                    var saved = library.saved().stream().filter(entry -> !entry.name().equals(active)).toList();
-                    selector.requestSet(new NametagPresets(saved, "Custom", snapshot.get(), library.defaultPalette(), library.defaultIcons()));
-                }
-                GuiUtils.setScreen(screen);
-            }, Component.literal("Delete " + active + "?"), Component.literal("Your current layout and colors will stay applied."),
-                    Component.literal("Delete"), Component.literal("Cancel")));
-        });
-        Runnable availability = () -> {
-            var library = selector.pendingValue();
-            boolean editable = isSaved(library, library.active(snapshot.get()));
-            rename.setAvailable(editable);
-            delete.setAvailable(editable);
-        };
-        availability.run();
-        selector.addEventListener((option, event) -> availability.run());
-        for (var setting : settings) setting.addEventListener((option, event) -> availability.run());
-        colors.onPaletteChange(availability);
-        return OptionGroup.createBuilder().name(Component.literal("Saved layouts")).option(create).option(rename).option(delete).build();
-    }
-
-    private static boolean isSaved(NametagPresets library, String name) {
-        return library.saved().stream().anyMatch(e -> e.name().equals(name));
-    }
-
-    private void name(YACLScreen screen, boolean rename) {
-        var library = selector.pendingValue();
+    private void name(ControlContext context, boolean rename) {
+        var library = selector.pending();
         var current = snapshot.get();
-        var active = library.active(current);
-        if (rename && !isSaved(library, active)) return;
-        GuiUtils.setScreen(new PresetNameScreen(screen, rename, rename ? active : "",
-                text -> library.available(text, rename ? active : null), text -> {
-                    var saved = new ArrayList<>(library.saved());
-                    if (rename) saved.replaceAll(e -> e.name().equals(active) ? new Entry(text, current) : e);
-                    else saved.add(new Entry(text, current));
-                    var previousIcons = library.rememberIcons(icons.pendingValue());
-                    icons.requestSet(previousIcons);
-                    selector.requestSet(new NametagPresets(saved, text, "Custom".equals(active) ? current : library.custom(), library.rememberPalette(current), previousIcons));
-                }));
+        String active = library.active(current);
+        if (rename && !activeIsSaved()) return;
+        context.prompt(Component.literal(rename ? "Rename preset" : "Save as preset"), rename ? active : "",
+                text -> text.isEmpty() ? Component.literal("Enter a name")
+                        : library.available(text, rename ? active : null) ? null : Component.literal("That name is already in use"),
+                text -> {
+                    context.batch(() -> {
+                        var saved = new ArrayList<>(library.saved());
+                        if (rename) saved.replaceAll(entry -> entry.name().equals(active) ? new Entry(text, current) : entry);
+                        else saved.add(new Entry(text, current));
+                        var previousIcons = library.rememberIcons(icons.pending());
+                        icons.setPending(previousIcons);
+                        selector.setPending(new NametagPresets(saved, text, "Custom".equals(active) ? current : library.custom(),
+                                library.rememberPalette(current), previousIcons));
+                    });
+                    context.toast(Component.literal((rename ? "Renamed to " : "Saved ") + text));
+                });
     }
 }
