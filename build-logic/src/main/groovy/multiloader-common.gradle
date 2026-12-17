@@ -15,9 +15,9 @@ java {
 
 repositories {
     mavenCentral()
-    maven {
-        name = 'Xander Maven'
-        url = 'https://maven.isxander.dev/releases'
+    // SoloConfigLib, from publishToMavenLocal in its repo
+    mavenLocal {
+        content { includeGroup 'me.micahcode' }
     }
     maven {
         name = 'Terraformers'
