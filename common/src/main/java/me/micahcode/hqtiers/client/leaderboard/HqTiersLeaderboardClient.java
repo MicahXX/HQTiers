@@ -151,8 +151,7 @@ public final class HqTiersLeaderboardClient {
                 tags.add(new Tier(ladder, string(tierObject, "tier", null), string(tierObject, "tierColor", null)));
             }
             entries.add(new Entry(intValue(object, "rank", 0), uuid, string(object, "name", "Unknown"),
-                    HqTiersRankSystem.progressText(intValue(object, "tr", 0),
-                            "percent".equals(string(object, "trUnit", "")), false), string(object, "tier", null), string(object, "tierColor", null),
+                    HqTiersRankSystem.progressText(intValue(object, "tr", 0), false), string(object, "tier", null), string(object, "tierColor", null),
                     intValue(object, "points", 0), tiers.size(), List.copyOf(tags)));
         }
         JsonObject page = root.getAsJsonObject("page");
