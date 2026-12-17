@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  * {@link HqTiersClientConfig}: every option is bound to its field and HQTiers saves its own file.
  */
 public final class HqTiersConfigScreen {
-    /** Also listed under the "soloconfiglib" entrypoint, which gives it a Mod Menu button. */
+    /** Listed under the "soloconfiglib" entrypoint and NeoForge mod property, so SCL finds it at startup. */
     public static final SoloConfig CONFIG = build();
 
     private HqTiersConfigScreen() {}

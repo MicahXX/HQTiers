@@ -1,4 +1,4 @@
-A client-side mod for Fabric, Quilt and NeoForge that brings [PvPHQ](https://pvphq.com/) stats directly into Minecraft, displaying player rankings in nametags, the tab list, chat and leaderboards. Fully customizable through **Mod Menu** (Fabric/Quilt, optional) or the **Mods** screen (NeoForge).
+A client-side mod for Fabric, Quilt and NeoForge that brings [PvPHQ](https://pvphq.com/) stats directly into Minecraft, displaying player rankings in nametags, the tab list, chat and leaderboards. Fully customizable through the **SCL** button on the title and pause screens, **Mod Menu** (Fabric/Quilt, optional) or the **Mods** screen (NeoForge).
 
 ## Features
 
@@ -37,7 +37,7 @@ The default leaderboard keybind conflicts with the advancements screen. Rebind e
 <a href="https://modrinth.com/mod/fabric-api"><img src="https://img.shields.io/badge/Fabric_API-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="Fabric API"></a>
 <a href="https://github.com/MicahXX/SoloConfigLib"><img src="https://img.shields.io/badge/SCL-242424?style=for-the-badge&logo=github&logoColor=E5B95C" alt="SCL"></a>
 
-Optional: <a href="https://modrinth.com/mod/modmenu"><img src="https://img.shields.io/badge/Mod_Menu-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="Mod Menu"></a> adds a settings button to the mod list.
+Optional: <a href="https://modrinth.com/mod/modmenu"><img src="https://img.shields.io/badge/Mod_Menu-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="Mod Menu"></a> adds a settings button to the mod list. Without it, use the SCL button on the title and pause screens.
 
 **NeoForge**
 
