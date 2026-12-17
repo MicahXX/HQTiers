@@ -6,8 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public record NametagParts(Component left, Component right) {
-    // responsible for checking if it should make an " " or not
-    public static NametagParts empty() {
+        public static NametagParts empty() {
         return new NametagParts(Component.empty(), Component.empty());
     }
 

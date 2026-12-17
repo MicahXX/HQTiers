@@ -94,7 +94,7 @@ public final class NametagComposer {
                     : bold(Component.literal(HqTiersFormatter.tierLabel(ladder))
                             .withColor(HqTiersClientConfig.coloredTier ? ladder.tierColorInt() : 0xFFFFFF));
             case ELO -> !HqTiersClientConfig.eloEnabled || global ? Component.empty()
-                    : bold(rating(ladder.progress(), HqTiersRankSystem.usesPercent(ladder.tierName()),
+                    : bold(rating(ladder.progress(),
                             HqTiersClientConfig.eloLabelEnabled, HqTiersClientConfig.redNegativeTr,
                             HqTiersClientConfig.coloredElo ? ladder.tierColorInt() : 0xFFFFFF));
             case POSITION -> !HqTiersClientConfig.positionEnabled || !ladder.hasPosition()
@@ -108,9 +108,9 @@ public final class NametagComposer {
         return HqTiersClientConfig.boldStats ? text.copy().withStyle(ChatFormatting.BOLD) : text;
     }
 
-    public static Component rating(Integer value, boolean percent, boolean suffix, boolean redNegativeTr, int color) {
-        String text = HqTiersRankSystem.progressText(value, percent && suffix, suffix);
-        return Component.literal(text).withColor(redNegativeTr && !percent && value != null && value < 0 ? 0xFF5555 : color);
+    public static Component rating(Integer value, boolean suffix, boolean redNegativeTr, int color) {
+        String text = HqTiersRankSystem.progressText(value, suffix);
+        return Component.literal(text).withColor(redNegativeTr && value != null && value < 0 ? 0xFF5555 : color);
     }
 
     private static Component position(HqTiersStats.LadderStats ladder, boolean label) {

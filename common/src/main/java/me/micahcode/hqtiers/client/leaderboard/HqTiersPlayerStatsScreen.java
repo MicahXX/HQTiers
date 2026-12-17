@@ -366,7 +366,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         ctx.text(font, "LADDER", pl + col(pw, 0, compact), hy + 4, TEXT_HEADER, true);
         ctx.text(font, "TIER", pl + col(pw, 1, compact), hy + 4, TEXT_HEADER, true);
-        ctx.text(font, "TR / %", pl + col(pw, 2, compact), hy + 4, TEXT_HEADER, true);
+        ctx.text(font, "TR", pl + col(pw, 2, compact), hy + 4, TEXT_HEADER, true);
         ctx.text(font, "RANK", pl + col(pw, 3, compact), hy + 4, TEXT_HEADER, true);
         if (!compact) {
             ctx.text(font, "W / L", pl + col(pw, 4, false), hy + 4, TEXT_HEADER, true);
@@ -695,10 +695,9 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         var point = historyPoints.get(match);
         String date = HOVER_DATE.format(Instant.ofEpochMilli(point.timestamp()).atZone(ZoneId.systemDefault()));
         String ratingDelta = point.delta() == null ? "" : signed(point.delta());
-        String progressDelta = point.trDelta() == null ? "" : signed(point.trDelta())
-                + (me.micahcode.hqtiers.client.model.HqTiersRankSystem.usesPercent(point.tier()) ? " pp" : "");
+        String progressDelta = point.trDelta() == null ? "" : signed(point.trDelta());
         int ratingWidth = font.width("Rating") + font.width(Integer.toString(point.elo())) + font.width(ratingDelta) + 50;
-        int progressWidth = font.width("Progress") + font.width(point.progressText()) + font.width(progressDelta) + 50;
+        int progressWidth = font.width("TR") + font.width(point.progressText()) + font.width(progressDelta) + 50;
         int tw = Math.min(width - 12, Math.max(184, Math.max(font.width(date) + 16, Math.max(ratingWidth, progressWidth))));
         int th = point.tier() == null ? 50 : 78;
         int tx = graphXPositions[idx] + 10;
@@ -718,7 +717,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         tooltipRow(ctx, tx, ty + 37, tw, "Rating", Integer.toString(point.elo()), ratingDelta, point.delta(), TEXT_WHITE, alpha);
         if (point.tier() != null) {
             tooltipRow(ctx, tx, ty + 50, tw, "Recorded tier", point.tier(), "", null, 0xFF000000 | point.color(), alpha);
-            tooltipRow(ctx, tx, ty + 63, tw, "Progress", point.progressText(), progressDelta, point.trDelta(), TEXT_WHITE, alpha);
+            tooltipRow(ctx, tx, ty + 63, tw, "TR", point.progressText(), progressDelta, point.trDelta(), TEXT_WHITE, alpha);
         }
         ctx.fill(graphXPositions[idx] - 3, graphYPositions[idx] - 3,
                 graphXPositions[idx] + 4, graphYPositions[idx] + 4, LoadingVisuals.fade(0xFFFFFFFF, alpha));
