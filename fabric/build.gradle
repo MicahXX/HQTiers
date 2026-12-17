@@ -8,8 +8,8 @@ dependencies {
     mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:${loader_version}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+    // not bundled, players install SoloConfigLib themselves
     modImplementation("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
-    include("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
     // only for testing the Mod Menu button
     modLocalRuntime("com.terraformersmc:modmenu:${modMenu}")
 }
