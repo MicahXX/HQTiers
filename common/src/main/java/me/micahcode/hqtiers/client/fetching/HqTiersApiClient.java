@@ -50,28 +50,6 @@ public class HqTiersApiClient {
         }
     }
 
-    HqTiersStats fetchProgress(HqTiersStats stats) throws IOException, InterruptedException {
-        String body = fetchJson(baseUri.resolve("../v1/players/" + stats.uuid()), TIMEOUT);
-        if (body == null) return stats;
-        return applyProgress(stats, GSON.fromJson(body, JsonObject.class));
-    }
-
-    static HqTiersStats applyProgress(HqTiersStats stats, JsonObject profile) {
-        var ladders = new HashMap<>(stats.ladders());
-        for (JsonElement element : profile.getAsJsonArray("ranked")) {
-            JsonObject mode = element.getAsJsonObject();
-            String key = string(mode, "gametype");
-            if (key == null || !"percent".equals(string(mode, "trUnit"))
-                    || !mode.has("tierProgress") || mode.get("tierProgress").isJsonNull()) continue;
-            key = canonicalLadder(key);
-            var ladder = ladders.get(key);
-            if (ladder != null && ladder.tierName() != null && ladder.tierName().equalsIgnoreCase(string(mode, "tier"))) {
-                ladders.put(key, ladder.withTierProgress(mode.get("tierProgress").getAsInt()));
-            }
-        }
-        return new HqTiersStats(stats.uuid(), stats.name(), Map.copyOf(ladders), stats.lastUpdated());
-    }
-
     private String fetchJson(URI uri, Duration timeout) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(uri)
                 .timeout(timeout)
@@ -155,7 +133,6 @@ public class HqTiersApiClient {
                     winRate,
                     tier,
                     string(entry, "tierColor"),
-                    null,
                     tier == null,
                     false,
                     placementGames,
@@ -187,7 +164,7 @@ public class HqTiersApiClient {
         return new HqTiersStats.LadderStats(
                 "GLOBAL", 0, 0, 0, 0, wins, losses, games,
                 wins + losses > 0 ? (double) wins / (wins + losses) : 0.0,
-                globalRank, null, 0, globalRank == null, false, 0, 0, 0L, 0, 0,
+                globalRank, null, globalRank == null, false, 0, 0, 0L, 0, 0,
                 null, null, false, false, 0, false, 0,
                 globalPosition
         );

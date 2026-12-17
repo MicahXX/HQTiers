@@ -178,7 +178,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
         context.drawString(font, "#", panelLeft + 10, top - 14, 0xFFFFE7A3);
         context.drawString(font, "Player", nameColX, top - 14, 0xFFFFE7A3);
         context.drawString(font, global ? "Modes" : "Tier", tierColX, top - 14, 0xFFFFE7A3);
-        context.drawString(font, global ? "Points" : "Progress", eloColX, top - 14, 0xFFFFE7A3);
+        context.drawString(font, global ? "Points" : "TR", eloColX, top - 14, 0xFFFFE7A3);
 
         if (!compactLayout()) context.drawString(font, "Click a player to view full stats", panelLeft + 8, legendY() + 1, 0xFF6B5D3A);
 

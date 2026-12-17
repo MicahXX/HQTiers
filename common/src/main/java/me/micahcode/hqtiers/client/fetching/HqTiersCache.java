@@ -12,7 +12,6 @@ import java.util.function.LongSupplier;
 
 import me.micahcode.hqtiers.Hqtiers;
 import me.micahcode.hqtiers.client.model.HqTiersStats;
-import me.micahcode.hqtiers.client.model.HqTiersRankSystem;
 
 public class HqTiersCache {
     private static final long CACHE_TTL = 300_000;
@@ -90,13 +89,6 @@ public class HqTiersCache {
                 entry.failures = 0;
                 entry.refreshAt = clock.getAsLong() + (ranked ? CACHE_TTL : EMPTY_TTL);
                 revision++;
-                if (stats != null && entry.stats == stats && stats.ladders().values().stream()
-                        .anyMatch(ladder -> HqTiersRankSystem.usesPercent(ladder.tierName()))) {
-                    var queued = requests.submit(() -> apiClient.fetchProgress(stats), 0);
-                    entry.queued = queued;
-                    queued.whenComplete((updated, error) -> finishProgress(entry, result, updated, error));
-                    return;
-                }
             } else {
                 entry.failures++;
                 boolean retryable = failure instanceof java.io.IOException
@@ -110,23 +102,6 @@ public class HqTiersCache {
                 }
                 entry.refreshAt = clock.getAsLong() + (retryable ? delay : 60_000);
                 Hqtiers.logger.warn("Failed to fetch HQPvP ranked stats for {}", uuid, failure);
-            }
-            available = entry.stats;
-            entry.inFlight = null;
-            entry.queued = null;
-        }
-        result.complete(available);
-    }
-
-    private void finishProgress(Entry entry, CompletableFuture<HqTiersStats> result, HqTiersStats updated, Throwable error) {
-        HqTiersStats available;
-        synchronized (this) {
-            if (error == null) {
-                entry.stats = updated;
-                revision++;
-            } else {
-                Hqtiers.logger.debug("Could not load tier percentages", error);
-                entry.refreshAt = clock.getAsLong() + EMPTY_TTL;
             }
             available = entry.stats;
             entry.inFlight = null;

@@ -129,7 +129,7 @@ final class RatingHistoryClient {
         }
 
         String progressText() {
-            return HqTiersRankSystem.progressText(tr, HqTiersRankSystem.usesPercent(tier), true);
+            return HqTiersRankSystem.progressText(tr, true);
         }
     }
 

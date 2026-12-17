@@ -40,7 +40,7 @@ final class NametagLayoutOptions {
             return switch (kind) {
                 case GAMEMODE_ICON -> "Mode icon";
                 case TIER -> "Tier";
-                case ELO -> "Rating";
+                case ELO -> "TR";
                 case POSITION -> "Position";
                 case GLOBAL_RANK -> "Global rank";
                 case SEPARATOR -> "Divider";
@@ -68,7 +68,7 @@ final class NametagLayoutOptions {
             () -> HqTiersClientConfig.iconSpacing, v -> HqTiersClientConfig.iconSpacing = v);
     private final Option<Boolean> divider = toggle("Divider beside name", "Put a vertical bar between your name and the stats on each side.", true,
             () -> HqTiersClientConfig.nameSeparator, v -> HqTiersClientConfig.nameSeparator = v);
-    private final Option<Boolean> trLabel = toggle("Rating suffix", "Show TR for tier rating and % for percentage progress.", false,
+    private final Option<Boolean> trLabel = toggle("TR suffix", "Show TR after the tier rating.", false,
             () -> HqTiersClientConfig.eloLabelEnabled, v -> HqTiersClientConfig.eloLabelEnabled = v);
     private final Option<Boolean> negativeTr = toggle("Red negative TR", "Show negative tier ratings in red.", false,
             () -> HqTiersClientConfig.redNegativeTr, v -> HqTiersClientConfig.redNegativeTr = v);
@@ -257,7 +257,7 @@ final class NametagLayoutOptions {
             Component value = switch (row.kind()) {
                 case GAMEMODE_ICON -> HqTiersFormatter.icon(sampleLadder, icons.pendingValue());
                 case TIER -> bolded(global ? Component.literal("#3299") : sample(sampleTier.name(), colors.tier, rgb));
-                case ELO -> global ? Component.empty() : bolded(NametagComposer.rating(-4, false, trLabel.pendingValue(),
+                case ELO -> global ? Component.empty() : bolded(NametagComposer.rating(-4, trLabel.pendingValue(),
                         negativeTr.pendingValue(), colors.rating.pendingValue() ? rgb : 0xFFFFFF));
                 case POSITION -> global && hasTier ? Component.empty() : bolded(global ? Component.literal("#3299")
                         : sample(posLabel.pendingValue() ? "#123" : "123", colors.position, rgb));
