@@ -49,7 +49,7 @@ final class TierColorOptions {
     private HqTiersRanks selected;
     final Option<Boolean> tier = toggle("Tier labels", "Tint the tier beside a player name.", true,
             () -> HqTiersClientConfig.coloredTier, value -> HqTiersClientConfig.coloredTier = value);
-    final Option<Boolean> rating = toggle("Tier rating", "Tint rating and progress values.", true,
+    final Option<Boolean> rating = toggle("Tier rating", "Tint TR values.", true,
             () -> HqTiersClientConfig.coloredElo, value -> HqTiersClientConfig.coloredElo = value);
     final Option<Boolean> position = toggle("Positions", "Tint leaderboard placement numbers.", true,
             () -> HqTiersClientConfig.coloredPosition, value -> HqTiersClientConfig.coloredPosition = value);

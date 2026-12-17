@@ -32,14 +32,9 @@ public final class HqTiersRankSystem {
         return HqTiersRanks.fromString(compact);
     }
 
-    public static boolean usesPercent(String tierName) {
-        HqTiersRanks rank = normalizeRank(tierName);
-        return rank != null && rank.compareTo(HqTiersRanks.LT2) >= 0;
-    }
-
-    public static String progressText(Integer value, boolean percent, boolean label) {
+    public static String progressText(Integer value, boolean label) {
         if (value == null) return "—";
-        return value + (percent ? "%" : label ? " TR" : "");
+        return value + (label ? " TR" : "");
     }
 
     public static int tierColor(HqTiersRanks tier) {
