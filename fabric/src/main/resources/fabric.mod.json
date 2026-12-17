@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "hqtiers",
+  "version": "${version}",
+  "name": "HQTiers",
+  "description": "Display PvPHQ tiers on nametags, in the tab list and in chat",
+  "authors": [
+    "micahcode"
+  ],
+  "contact": {
+    "homepage": "https://pvphq.com/",
+    "issues": "https://github.com/MicahXX/hqtiers/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/hqtiers/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "me.micahcode.hqtiers.fabric.HqTiersFabric"
+    ],
+    "modmenu": [
+      "me.micahcode.hqtiers.fabric.HqTiersModMenu"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "hqtiers.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_min}",
+    "fabric-api": "*",
+    "minecraft": "${fabric_minecraft_range}",
+    "yet_another_config_lib_v3": ">=3.9.7",
+    "modmenu": ">=20.0.3"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/pvphq"
+      },
+      "update_checker": true
+    }
+  }
+}
