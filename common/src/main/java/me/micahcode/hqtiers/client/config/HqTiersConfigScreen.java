@@ -1,18 +1,15 @@
 package me.micahcode.hqtiers.client.config;
 
-import dev.isxander.yacl3.api.ButtonOption;
-import dev.isxander.yacl3.api.ConfigCategory;
-import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.OptionDescription;
-import dev.isxander.yacl3.api.OptionGroup;
-import dev.isxander.yacl3.api.YetAnotherConfigLib;
-import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
-import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig.DisplayMode;
 import me.micahcode.hqtiers.client.model.HqTiersLadder;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
-import dev.isxander.yacl3.gui.YACLScreen;
-import net.minecraft.client.gui.GuiGraphics;
+import me.micahcode.soloconfiglib.api.Category;
+import me.micahcode.soloconfiglib.api.Group;
+import me.micahcode.soloconfiglib.api.SoloConfig;
+import me.micahcode.soloconfiglib.api.option.BooleanOption;
+import me.micahcode.soloconfiglib.api.option.ChoiceOption;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -20,116 +17,111 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/**
+ * The HQTiers settings screen, built with SoloConfigLib. Values still live in
+ * {@link HqTiersClientConfig}: every option is bound to its field and HQTiers saves its own file.
+ */
 public final class HqTiersConfigScreen {
+    public static final SoloConfig CONFIG = build();
+
     private HqTiersConfigScreen() {}
 
     public static Screen create(Screen parent) {
-        var mode = Option.<DisplayMode>createBuilder()
-                .name(Component.literal("Display mode"))
-                .description(value -> description(switch (value) {
-                    case HIGHEST_TIER -> "Show each players strongest ranked gamemode.";
-                    case PREFERRED_LADDER -> "Use your chosen gamemode. If the player has no completed placement there, use their strongest gamemode.";
-                    case CURRENT_KIT -> "On PvPHQ, use your inventory to identify the current kit. Fall back to each player’s highest tier when the kit or their tier is unknown.";
-                    case GLOBAL -> "Show each players overall leaderboard position.";
+        return CONFIG.screen(parent);
+    }
+
+    private static SoloConfig build() {
+        var config = SoloConfig.of("hqtiers").title("HQTiers").saveWith(() -> {
+            HqTiersClientConfig.save();
+            if (HqTiersClientConfig.iconSet == IconSet.CUSTOM) CustomIcons.enable();
+        });
+
+        // made before they're added, the ladder names show the icons of the pending icon set
+        var icons = ChoiceOption.ofEnum("iconSet", IconSet.ORIGINAL)
+                .name("Gamemode icons")
+                .description("Choose the icons used for gamemodes throughout HQTiers.")
+                .format(value -> Component.literal(value.label))
+                .bind(() -> HqTiersClientConfig.iconSet, value -> HqTiersClientConfig.iconSet = value);
+        var mode = ChoiceOption.ofEnum("displayMode", DisplayMode.CURRENT_KIT)
+                .name("Display mode")
+                .description("Which stat a player gets beside their name.")
+                .format(value -> Component.literal(switch (value) {
+                    case HIGHEST_TIER -> "Highest tier";
+                    case PREFERRED_LADDER -> "Preferred gamemode";
+                    case CURRENT_KIT -> "Current PvPHQ kit";
+                    case GLOBAL -> "Global rank";
                 }))
-                .binding(DisplayMode.CURRENT_KIT, () -> HqTiersClientConfig.displayMode, value -> HqTiersClientConfig.displayMode = value)
-                .controller(option -> EnumControllerBuilder.create(option).enumClass(DisplayMode.class)
-                        .formatValue(value -> Component.literal(switch (value) {
-                            case HIGHEST_TIER -> "Highest tier";
-                            case PREFERRED_LADDER -> "Preferred gamemode";
-                            case CURRENT_KIT -> "Current PvPHQ kit";
-                            case GLOBAL -> "Global rank";
-                        })))
-                .build();
-        var icons = Option.<IconSet>createBuilder().name(Component.literal("Gamemode icons"))
-                .description(description("Choose the icons used for gamemodes throughout HQTiers."))
-                .binding(IconSet.ORIGINAL, () -> HqTiersClientConfig.iconSet, value -> HqTiersClientConfig.iconSet = value)
-                .controller(option -> EnumControllerBuilder.create(option).enumClass(IconSet.class)
-                        .formatValue(value -> Component.literal(value.label))).build();
-        var ladder = Option.<HqTiersLadder>createBuilder()
-                .name(Component.literal("Preferred gamemode"))
-                .description(description("Choose the ladder used by the Preferred gamemode display mode."))
-                .binding(HqTiersLadder.SWORD,
-                        () -> Objects.requireNonNullElse(HqTiersLadder.fromString(HqTiersClientConfig.preferredLadder), HqTiersLadder.SWORD),
-                        value -> HqTiersClientConfig.preferredLadder = value.name())
-                .controller(option -> EnumControllerBuilder.create(option).enumClass(HqTiersLadder.class)
-                        .formatValue(value -> Component.empty().append(HqTiersFormatter.icon(value.name(), icons.pendingValue())).append(" " + value.displayName())))
-                .build();
+                .valueDescriptions(value -> Component.literal(switch (value) {
+                    case HIGHEST_TIER -> "Show each player's strongest ranked gamemode.";
+                    case PREFERRED_LADDER -> "Use your chosen gamemode. If the player has no completed placement there, use their strongest gamemode.";
+                    case CURRENT_KIT -> "On PvPHQ, use your inventory to identify the current kit. Fall back to each player's highest tier when the kit or their tier is unknown.";
+                    case GLOBAL -> "Show each player's overall leaderboard position.";
+                }))
+                .bind(() -> HqTiersClientConfig.displayMode, value -> HqTiersClientConfig.displayMode = value);
+        var ladder = ChoiceOption.ofEnum("preferredLadder", HqTiersLadder.SWORD)
+                .name("Preferred gamemode")
+                .description("The gamemode used by the Preferred gamemode display mode.")
+                .format(value -> Component.empty().append(HqTiersFormatter.icon(value.name(), icons.pending())).append(" " + value.displayName()))
+                .visibleWhen(mode, value -> value == DisplayMode.PREFERRED_LADDER)
+                .bind(() -> Objects.requireNonNullElse(HqTiersLadder.fromString(HqTiersClientConfig.preferredLadder), HqTiersLadder.SWORD),
+                        value -> HqTiersClientConfig.preferredLadder = value.name());
+
         var colors = new TierColorOptions();
-        var config = YetAnotherConfigLib.createBuilder().title(Component.literal("HQTiers"))
-                .category(display(mode, ladder, icons))
-                .category(new NametagLayoutOptions(mode, ladder, colors, icons).category())
-                .category(colors.category())
-                .save(() -> {
-                    HqTiersClientConfig.save();
-                    if (HqTiersClientConfig.iconSet == IconSet.CUSTOM) CustomIcons.enable();
-                })
-                .build();
-        return new YACLScreen(config, parent) {
-            @Override protected void init() {
-                super.init();
-                removeWidget(tabNavigationBar);
-                addWidget(tabNavigationBar);
-            }
-
-            @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-                int headerHeight = tabArea.top() + 1;
-                graphics.enableScissor(0, headerHeight, width, height);
-                super.render(graphics, mouseX, mouseY, delta);
-                graphics.disableScissor();
-                graphics.fill(0, 0, width, headerHeight, 0xFF080808);
-                graphics.enableScissor(0, 0, width, headerHeight);
-                tabNavigationBar.render(graphics, mouseX, mouseY, delta);
-                graphics.disableScissor();
-            }
-        };
+        var layout = new NametagLayoutOptions(mode, ladder, icons, colors);
+        display(config.category("display").name("Display"), mode, ladder, icons);
+        layout.addTo(config.category("layout").name("Nametag layout"));
+        colors.addTo(config.category("colors").name("Colors"));
+        config.card(new PlayerCard(layout::preview), new PlayerCard.Details());
+        return config;
     }
 
-    private static ConfigCategory display(Option<DisplayMode> mode, Option<HqTiersLadder> ladder, Option<IconSet> icons) {
-        var display = ConfigCategory.createBuilder().name(Component.literal("Display"))
-                .group(OptionGroup.createBuilder().name(Component.literal("Player ranking"))
-                        .option(mode).option(ladder)
-                        .option(icons)
-                        .option(ButtonOption.createBuilder().name(Component.literal("Custom icon folder")).text(Component.literal("Open"))
-                                .description(description("Replace the PNGs, select Custom and save. Use F3 + T to reload later edits."))
-                                .action((screen, option) -> CustomIcons.openFolder()).build())
-                        .option(toggle("Show unranked", "Show an Unranked label for players without a tier.", false,
-                                () -> HqTiersClientConfig.showUnranked, value -> HqTiersClientConfig.showUnranked = value))
-                        .build())
-                .group(OptionGroup.createBuilder().name(Component.literal("Nametags"))
-                        .option(toggle("Show nametag stats", "Add PvPHQ stats to names above players.", true,
-                                () -> HqTiersClientConfig.nametagEnabled, value -> HqTiersClientConfig.nametagEnabled = value))
-                        .option(toggle("Skip duplicate tiers", "Hide the HQTiers stats when a nametag already contains a tier such as HT3 or LT2.", false,
-                                () -> HqTiersClientConfig.suppressRankedDuplicates, value -> HqTiersClientConfig.suppressRankedDuplicates = value))
-                        .build())
-                .group(OptionGroup.createBuilder().name(Component.literal("Tablist"))
-                        .option(toggle("Show tablist stats", "Add PvPHQ stats beside names in the tablist.", false,
-                                () -> HqTiersClientConfig.tabListEnabled, value -> HqTiersClientConfig.tabListEnabled = value))
-                        .option(toggle("Keep tablist stats on the left", "Place all stats before the name. Turn off to follow your nametag layout.", true,
-                                () -> HqTiersClientConfig.tabListAlwaysLeft, value -> HqTiersClientConfig.tabListAlwaysLeft = value))
-                        .build())
-                .group(OptionGroup.createBuilder().name(Component.literal("Chat"))
-                        .option(toggle("Show chat stats", "Add PvPHQ stats beside the sender's name in chat.", true,
-                                () -> HqTiersClientConfig.chatEnabled, value -> HqTiersClientConfig.chatEnabled = value))
-                        .option(toggle("Keep chat stats on the left", "Place all stats before the sender's name. Turn off to follow your nametag layout.", true,
-                                () -> HqTiersClientConfig.chatAlwaysLeft, value -> HqTiersClientConfig.chatAlwaysLeft = value))
-                        .build())
-                .group(OptionGroup.createBuilder().name(Component.literal("Leaderboard"))
-                        .option(toggle("Show player heads", "Load a skin portrait beside each visible leaderboard entry.", false,
-                                () -> HqTiersClientConfig.leaderboardHeads, value -> HqTiersClientConfig.leaderboardHeads = value))
-                        .build())
-                .build();
-        return new SettingsCategory(display, (screen, area) -> new SettingsCategory.AlignedTab(screen, display, area));
+    private static void display(Category tab, ChoiceOption<DisplayMode> mode, ChoiceOption<HqTiersLadder> ladder, ChoiceOption<IconSet> icons) {
+        Group ranking = tab.group("ranking").name("Player ranking");
+        ranking.add(mode);
+        ranking.add(ladder);
+        ranking.add(icons);
+        ranking.button("customIconFolder", CustomIcons::openFolder)
+                .name("Custom icon folder")
+                .description("Replace the PNGs in this folder and save. Use F3 + T to reload later edits.")
+                .label("Open")
+                .visibleWhen(icons, value -> value == IconSet.CUSTOM);
+        ranking.add(toggle("showUnranked", "Show unranked", "Show an Unranked label for players without a tier.", false,
+                () -> HqTiersClientConfig.showUnranked, value -> HqTiersClientConfig.showUnranked = value));
+
+        Group nametags = tab.group("nametags").name("Nametags");
+        nametags.add(toggle("nametagEnabled", "Show nametag stats", "Add PvPHQ stats to names above players.", true,
+                () -> HqTiersClientConfig.nametagEnabled, value -> HqTiersClientConfig.nametagEnabled = value));
+        nametags.add(toggle("skipDuplicates", "Skip duplicate tiers", "Hide the HQTiers stats when a nametag already contains a tier such as HT3 or LT2.", false,
+                () -> HqTiersClientConfig.suppressRankedDuplicates, value -> HqTiersClientConfig.suppressRankedDuplicates = value));
+
+        Group tabList = tab.group("tablist").name("Tablist");
+        var tabListShown = tabList.add(toggle("tabListEnabled", "Show tablist stats", "Add PvPHQ stats beside names in the tablist.", false,
+                () -> HqTiersClientConfig.tabListEnabled, value -> HqTiersClientConfig.tabListEnabled = value));
+        tabList.add(toggle("tabListLeft", "Keep tablist stats on the left", "Place all stats before the name. Turn off to follow your nametag layout.", true,
+                () -> HqTiersClientConfig.tabListAlwaysLeft, value -> HqTiersClientConfig.tabListAlwaysLeft = value))
+                .enabledWhen(tabListShown);
+
+        Group chat = tab.group("chat").name("Chat");
+        var chatShown = chat.add(toggle("chatEnabled", "Show chat stats", "Add PvPHQ stats beside the sender's name in chat.", true,
+                () -> HqTiersClientConfig.chatEnabled, value -> HqTiersClientConfig.chatEnabled = value));
+        chat.add(toggle("chatLeft", "Keep chat stats on the left", "Place all stats before the sender's name. Turn off to follow your nametag layout.", true,
+                () -> HqTiersClientConfig.chatAlwaysLeft, value -> HqTiersClientConfig.chatAlwaysLeft = value))
+                .enabledWhen(chatShown);
+
+        Group leaderboard = tab.group("leaderboard").name("Leaderboard");
+        leaderboard.add(toggle("leaderboardHeads", "Show player heads", "Load a skin portrait beside each visible leaderboard entry.", false,
+                () -> HqTiersClientConfig.leaderboardHeads, value -> HqTiersClientConfig.leaderboardHeads = value));
     }
 
-    static Option<Boolean> toggle(String name, String help, boolean defaultValue, Supplier<Boolean> getter, Consumer<Boolean> setter) {
-        return Option.<Boolean>createBuilder().name(Component.literal(name)).description(description(help))
-                .binding(defaultValue, getter, setter)
-                .controller(option -> BooleanControllerBuilder.create(option).onOffFormatter().coloured(true))
-                .build();
+    static BooleanOption toggle(String id, String name, String help, boolean defaultValue, Supplier<Boolean> getter, Consumer<Boolean> setter) {
+        return new BooleanOption(id, defaultValue).name(name).description(help).bind(getter, setter);
     }
 
-    private static OptionDescription description(String text) {
-        return OptionDescription.of(Component.literal(text));
+    /**
+     * For values only HQTiers stores. The lib needs a codec for every option but never uses it
+     * here, since {@link SoloConfig#saveWith} hands saving to HQTiers.
+     */
+    static <T> Codec<T> unstored(T fallback) {
+        return MapCodec.unitCodec(fallback);
     }
 }
