@@ -24,7 +24,6 @@ import me.micahcode.hqtiers.client.model.HqTiersRanks;
 import me.micahcode.hqtiers.client.platform.Platform;
 
 public final class HqTiersClientConfig {
-    // this is just for the settings so if smth is off/on, left/right etc, add more here if you need it
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG_PATH = Platform.INSTANCE.configDir().resolve("hqtiers.json");
 
@@ -387,7 +386,7 @@ public final class HqTiersClientConfig {
         List<String> nametagOrder = null;
         List<Boolean> nametagSeparatorStates = null;
         boolean suppressRankedDuplicates = false;
-        boolean customTierColors; // Compatibility with existing 5.3 configurations.
+        boolean customTierColors; // only read from old 5.3 configs
         IconSet iconSet = IconSet.ORIGINAL;
         int paletteRevision;
         NametagPresets nametagPresets;

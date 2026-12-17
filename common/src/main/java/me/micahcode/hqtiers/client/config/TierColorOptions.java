@@ -56,7 +56,7 @@ final class TierColorOptions {
 
     TierColorOptions() {
         var binding = Binding.generic(TierPalettes.DEFAULTS, () -> HqTiersClientConfig.palettes, value -> HqTiersClientConfig.palettes = value);
-        // Reset the selection independently of the user's saved presets.
+        // reset only changes which preset is selected, saved presets stay
         var selection = new SimpleStateManager<TierPalettes>(binding) {
             @Override public void resetToDefault(ResetAction action) { set(get().select(0)); }
             @Override public boolean isDefault() { return get().active() == 0; }
