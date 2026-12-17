@@ -8,6 +8,7 @@ import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import me.micahcode.soloconfiglib.api.Category;
 import me.micahcode.soloconfiglib.api.Group;
 import me.micahcode.soloconfiglib.api.SoloConfig;
+import me.micahcode.soloconfiglib.api.Theme;
 import me.micahcode.soloconfiglib.api.option.BooleanOption;
 import me.micahcode.soloconfiglib.api.option.ChoiceOption;
 import net.minecraft.client.gui.screens.Screen;
@@ -32,7 +33,7 @@ public final class HqTiersConfigScreen {
     }
 
     private static SoloConfig build() {
-        var config = SoloConfig.of("hqtiers").title("HQTiers").saveWith(() -> {
+        var config = SoloConfig.of("hqtiers").title("HQTiers").theme(Theme.GOLD).saveWith(() -> {
             HqTiersClientConfig.save();
             if (HqTiersClientConfig.iconSet == IconSet.CUSTOM) CustomIcons.enable();
         });
