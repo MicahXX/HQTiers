@@ -30,8 +30,8 @@ ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.${mod_id}]]
-modId = "yet_another_config_lib_v3"
+modId = "soloconfiglib"
 type = "required"
-versionRange = "[3.9.7,)"
+versionRange = "[1.0,)"
 ordering = "NONE"
 side = "CLIENT"

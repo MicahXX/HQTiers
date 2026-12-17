@@ -33,10 +33,9 @@ dependencies {
         implementation("net.fabricmc:fabric-loader:${loader_version}")
         implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
     }
-    // otherwise their newer fabric api wins over the quilt one
-    implementation("dev.isxander:yet-another-config-lib:${yacl_fabric_version}") {
-        if (quilt) exclude group: 'net.fabricmc.fabric-api'
-    }
+    implementation("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
+    include("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
+    // otherwise its newer fabric api wins over the quilt one
     implementation("com.terraformersmc:modmenu:${modMenu}") {
         if (quilt) exclude group: 'net.fabricmc.fabric-api'
     }
