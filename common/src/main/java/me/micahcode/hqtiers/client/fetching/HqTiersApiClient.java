@@ -90,7 +90,6 @@ public class HqTiersApiClient {
         return new HqTiersStats(playerUuid, name, ladders, System.currentTimeMillis());
     }
 
-    // pretty much every single available thing I can use is here
     private static Map<String, HqTiersStats.LadderStats> readLadders(JsonObject data) {
         Map<String, HqTiersStats.LadderStats> ladders = new HashMap<>();
         if (data == null) {

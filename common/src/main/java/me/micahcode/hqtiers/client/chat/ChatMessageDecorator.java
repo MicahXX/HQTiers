@@ -20,7 +20,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.EntityType;
 
 public final class ChatMessageDecorator {
-    // this regex is crazy tbh (I did not make this)
     private static final Pattern USERNAME = Pattern.compile("(?<![A-Za-z0-9_])[A-Za-z0-9_]{1,16}(?![A-Za-z0-9_])");
     private static final Pattern CHAT_HEADER = Pattern.compile(
             "^(?>\\[[^\\]\\r\\n]*]|\\([^()\\r\\n]*\\)|[^:»›>→➜➤➥⏵❯⟫|\\r\\n])*?"
@@ -43,7 +42,6 @@ public final class ChatMessageDecorator {
         UUID sender = findSender(message, players);
         if (sender == null) return message;
         var stats = statsFor.apply(sender);
-        // if there are no stats (tiers)
         if (stats.isEmpty()) return message;
         boolean alwaysLeft = HqTiersClientConfig.chatAlwaysLeft;
         NametagParts parts = HqTiersFormatter.parts(stats.get(), alwaysLeft);
@@ -109,7 +107,6 @@ public final class ChatMessageDecorator {
 
     private static UUID findSender(Component message, Map<String, UUID> players) {
         if (message.getContents() instanceof TranslatableContents translated) {
-            // this looks for what type the message is so it knows if we apply a tier (the stats or not)
             int senderIndex = senderIndex(translated.getKey());
             Object[] args = translated.getArgs();
             if (senderIndex >= 0) {

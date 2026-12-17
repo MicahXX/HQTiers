@@ -11,7 +11,6 @@ import java.util.Map;
 import static me.micahcode.hqtiers.client.model.HqTiersRanks.*;
 
 public record TierPalettes(List<Preset> presets, int active) {
-    // Selector order: PvPHQ, named presets, Custom.
     private static final List<HqTiersRanks> CHART_ORDER = List.of(
             HT1, MT1, LT1, HT2, MT2, LT2, HT3, MT3, LT3, HT4, MT4, LT4, HT5, MT5, LT5);
     private static final Preset MATERIAL_PRESET = chart("Preset 4", 0x966EB3, 0x78598F, 0x604674, 0x8CE8FF, 0x52C6EC, 0x329ACC,
