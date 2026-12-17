@@ -1,4 +1,4 @@
-A client-side Fabric mod that brings [PvPHQ](https://pvphq.com/) stats directly into Minecraft, displaying player rankings in nametags, the tab list, chat and leaderboards. Fully customizable through **Mod Menu**.
+A client-side mod for Fabric, Quilt and NeoForge that brings [PvPHQ](https://pvphq.com/) stats directly into Minecraft, displaying player rankings in nametags, the tab list, chat and leaderboards. Fully customizable through **Mod Menu** (Fabric/Quilt) or the **Mods** screen (NeoForge).
 
 ## Features
 
@@ -8,7 +8,7 @@ A client-side Fabric mod that brings [PvPHQ](https://pvphq.com/) stats directly 
 - Global, Highest Tier, Current PvPHQ Kit and per-ladder display modes
 - Choose which stats appear, their order and whether each element sits left or right of your name
 - Customize icons, labels, colors, icon spacing and separators
-- Live preview of your nametag (**Mod Menu → HQTiers → Nametag layout**)
+- Live preview of your nametag (**HQTiers settings → Nametag layout**)
 - Refresh stats manually with a Keybind (**Options → Controls → HQTiers**)
 
 ### Leaderboards & Profiles
@@ -32,9 +32,15 @@ The default leaderboard keybind conflicts with the advancements screen. Rebind e
 
 ## Requirements
 
+**Fabric and Quilt**
+
 <a href="https://modrinth.com/mod/fabric-api"><img src="https://img.shields.io/badge/Fabric_API-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="Fabric API"></a>
 <a href="https://modrinth.com/mod/yacl"><img src="https://img.shields.io/badge/YACL-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="YACL"></a>
 <a href="https://modrinth.com/mod/modmenu"><img src="https://img.shields.io/badge/Mod_Menu-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="Mod Menu"></a>
+
+**NeoForge**
+
+<a href="https://modrinth.com/mod/yacl"><img src="https://img.shields.io/badge/YACL-242424?style=for-the-badge&logo=modrinth&logoColor=E5B95C" alt="YACL"></a>
 
 ## Links & Credits
 
