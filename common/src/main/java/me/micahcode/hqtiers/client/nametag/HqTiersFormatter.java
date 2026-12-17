@@ -33,7 +33,6 @@ public final class HqTiersFormatter {
     private static final Map<HqTiersStats, CompactCacheEntry> LEFT_CACHE =
             Collections.synchronizedMap(new WeakHashMap<>());
 
-    // this just checks if its global and if not just do the ladder
     public static NametagParts parts(HqTiersStats stats, boolean alwaysLeft) {
         var cache = alwaysLeft ? LEFT_CACHE : COMPACT_CACHE;
         int version = HqTiersClientConfig.configVersion();

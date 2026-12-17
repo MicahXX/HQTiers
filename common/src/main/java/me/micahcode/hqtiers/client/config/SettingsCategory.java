@@ -19,7 +19,7 @@ record SettingsCategory(ConfigCategory options, BiFunction<YACLScreen, ScreenRec
         }
 
         @Override public void doLayout(ScreenRectangle area) {
-            // YACL starts the right pane one GUI pixel below the tab area.
+            // yacl puts the right pane 1px below the tabs
             super.doLayout(new ScreenRectangle(area.left(), area.top() + 1, area.width(), area.height() - 1));
         }
     }
