@@ -55,7 +55,6 @@ public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladd
             double winRate,
             String tierName,
             String tierColorHex,
-            Integer tierProgress,
             boolean unranked,
             boolean inactive,
             int placementGames,
@@ -83,26 +82,18 @@ public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladd
                                           int placementGames, String tierName, int position) {
             return new LadderStats(
                     ladder, rating, rating, rating, 350, wins, losses, wins + losses, 0.0,
-                    tierName, null, 0, tierName == null, false,
+                    tierName, null, tierName == null, false,
                     placementGames, 10, 0L, 0, 0,
                     null, null, false, false, 0, false, 0, position
             );
         }
 
         public Integer progress() {
-            if (HqTiersRankSystem.usesPercent(tierName)) return tierProgress;
             return tr;
         }
 
         public String progressText(boolean label) {
-            return HqTiersRankSystem.progressText(progress(), HqTiersRankSystem.usesPercent(tierName), label);
-        }
-
-        public LadderStats withTierProgress(int progress) {
-            return new LadderStats(ladder, totalRating, peakRating, tr, rd, wins, losses, gamesPlayed,
-                    winRate, tierName, tierColorHex, progress, unranked, inactive, placementGames,
-                    placementTarget, lastPlayedAt, tierFloor, tierCeiling, nextTier, nextTierColorHex,
-                    nextIsTournamentGated, atRatingCap, ratingAboveCap, fromTournament, promoProgress, position);
+            return HqTiersRankSystem.progressText(progress(), label);
         }
 
         public boolean hasPlayedRanked() {
