@@ -10,7 +10,8 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
     modImplementation("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
     include("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
-    modImplementation("com.terraformersmc:modmenu:${modMenu}")
+    // only for testing the Mod Menu button
+    modLocalRuntime("com.terraformersmc:modmenu:${modMenu}")
 }
 
 loom {
