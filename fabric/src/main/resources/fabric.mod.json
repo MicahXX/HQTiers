@@ -18,8 +18,8 @@
     "client": [
       "me.micahcode.hqtiers.fabric.HqTiersFabric"
     ],
-    "modmenu": [
-      "me.micahcode.hqtiers.fabric.HqTiersModMenu"
+    "soloconfiglib": [
+      "me.micahcode.hqtiers.client.config.HqTiersConfigScreen::CONFIG"
     ]
   },
   "mixins": [
@@ -32,8 +32,10 @@
     "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",
     "minecraft": "${fabric_minecraft_range}",
-    "soloconfiglib": ">=1.0",
-    "modmenu": ">=20.0.3"
+    "soloconfiglib": ">=1.0"
+  },
+  "suggests": {
+    "modmenu": "*"
   },
   "custom": {
     "modmenu": {

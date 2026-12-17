@@ -35,8 +35,8 @@ dependencies {
     }
     implementation("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
     include("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
-    // otherwise its newer fabric api wins over the quilt one
-    implementation("com.terraformersmc:modmenu:${modMenu}") {
+    // only for testing the Mod Menu button, otherwise its newer fabric api wins over the quilt one
+    localRuntime("com.terraformersmc:modmenu:${modMenu}") {
         if (quilt) exclude group: 'net.fabricmc.fabric-api'
     }
 }
