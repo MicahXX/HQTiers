@@ -22,7 +22,8 @@ neoForge {
 }
 
 dependencies {
-    jarJar(implementation("me.micahcode:soloconfiglib-neoforge:${soloconfiglib_version}"))
+    // not bundled, players install SoloConfigLib themselves
+    implementation("me.micahcode:soloconfiglib-neoforge:${soloconfiglib_version}")
 }
 
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)

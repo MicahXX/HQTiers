@@ -17,6 +17,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -67,6 +68,29 @@ final class RatingHistoryClient {
         }).exceptionallyCompose(error -> fetch(archive, false)).thenApply(points -> range.filter(points, now));
     }
 
+    /** The first player's results against the second one. Only newer matches have an id to find them by. */
+    CompletableFuture<Duels> duels(UUID player, UUID opponent, String ladder) {
+        return matches(player, ladder).thenCombine(matches(opponent, ladder), (own, theirs) -> {
+            var shared = new HashSet<String>();
+            for (Point point : theirs) shared.add(point.matchId());
+            int wins = 0, losses = 0;
+            for (Point point : own) {
+                if (point.matchId() == null || point.delta() == null || !shared.contains(point.matchId())) continue;
+                if (point.delta() > 0) wins++;
+                else if (point.delta() < 0) losses++;
+            }
+            return new Duels(wins, losses);
+        });
+    }
+
+    private CompletableFuture<List<Point>> matches(UUID uuid, String ladder) {
+        String mode = HqTiersClientConfig.toApiLadder(ladder).orElseThrow();
+        String slug = mode.equals("HT_CART") ? "cart" : mode.toLowerCase(Locale.ROOT);
+        return fetch(base.resolve("v1/players/" + uuid + "/rating-history/" + slug + "?limit=" + EXTENDED), true);
+    }
+
+    record Duels(int wins, int losses) {}
+
     private static boolean covers(List<Point> points, int limit, long cutoff) {
         return points.size() < limit || HistoryRange.epochMillis(points.getFirst().timestamp()) <= cutoff;
     }
@@ -107,7 +131,7 @@ final class RatingHistoryClient {
                     : rank != null ? HqTiersRankSystem.tierColor(rank) : 0x8899AB;
             points.add(new Point(obj.get("rating").getAsInt(), HistoryRange.epochMillis(obj.get("playedAt").getAsLong()),
                     tier, rank, baseColor,
-                    number(obj, "tr"), number(obj, "trDelta"), number(obj, "delta")));
+                    number(obj, "tr"), number(obj, "trDelta"), number(obj, "delta"), text(obj, "matchId")));
         }
         points.sort(Comparator.comparingLong(p -> HistoryRange.epochMillis(p.timestamp())));
         return List.copyOf(points);
@@ -123,7 +147,7 @@ final class RatingHistoryClient {
         return value == null || value.isJsonNull() ? null : value.getAsString();
     }
 
-    record Point(int elo, long timestamp, String tier, HqTiersRanks rank, int baseColor, Integer tr, Integer trDelta, Integer delta) {
+    record Point(int elo, long timestamp, String tier, HqTiersRanks rank, int baseColor, Integer tr, Integer trDelta, Integer delta, String matchId) {
         int color() {
             return HqTiersRankSystem.displayColor(rank, baseColor);
         }
