@@ -1,5 +1,6 @@
 plugins {
     id 'multiloader-loader'
+    id 'multiloader-publish'
     id 'net.neoforged.moddev'
 }
 
@@ -43,3 +44,5 @@ sourceSets.configureEach {
         }
     }
 }
+
+publishJar('NeoForge', tasks.named('jar'))

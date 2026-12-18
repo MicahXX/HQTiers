@@ -1,5 +1,6 @@
 plugins {
     id 'multiloader-loader'
+    id 'multiloader-publish'
     id 'net.fabricmc.fabric-loom-remap'
 }
 
@@ -51,3 +52,8 @@ def quiltJar = tasks.register('quiltJar', Zip) {
     destinationDirectory = layout.buildDirectory.dir('libs')
 }
 tasks.named('assemble') { dependsOn quiltJar }
+
+publishJar('Quilt', quiltJar)
+publishJar('Fabric', tasks.named('remapJar'))
+// fabric goes last, curseforge offers the newest file as the main download
+tasks.named('publishCurseforgeFabric') { mustRunAfter 'publishCurseforgeQuilt' }
