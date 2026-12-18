@@ -1,10 +1,2 @@
-- Uses SoloConfigLib (SCL) for the settings now
-- Now also on NeoForge, with separate files for Quilt
-- New settings screen
-- Redesigned stats, rating history and compare screens
-- Leaderboard: draggable scrollbar, Enter to search
-- Optional opponent card when a duel starts (off by default, turn it on under "Duels")
-- New command: /hqtiers card <player>
-- Shows TR instead of percentages
-- Mod Menu is now optional
-- Many bug fixes
+- New command: /hqtiers today, shows the TR and record of the day for you or another player
+- Fixed the settings not reacting to clicks on 26.3 and 26.4

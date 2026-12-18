@@ -60,6 +60,9 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     private boolean historyFailed;
     private List<RatingHistoryClient.Point> historyPoints = null;
     private boolean historyLoading = false;
+    private TrChange historyToday;
+    private Map<String, TrChange> today = Map.of();
+    private boolean todayRequested;
     private int historyRequest;
     private boolean historyRequested;
     private List<RatingHistoryClient.Point> plottedSource;
@@ -142,7 +145,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         HqTiersClientState.cache().fetchVisible(uuid);
         displayedStats = HqTiersClientState.cache().get(uuid).orElse(null);
-        if (selectedLadder == null && displayedStats != null) addLadderButtons(displayedStats);
+        if (selectedLadder == null && displayedStats != null) {
+            addLadderButtons(displayedStats);
+            if (!todayRequested) loadToday(displayedStats);
+        }
 
         if (selectedLadder != null) addRangeButtons(backWidth);
         if (selectedLadder != null && historyFailed && displayedStats != null) {
@@ -166,8 +172,16 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         }
         if (stats != displayedStats) {
             displayedStats = stats;
+            todayRequested = false;
             if (selectedLadder == null || historyFailed) init();
         }
+    }
+
+    // a request per gamemode, so only for yourself
+    private void loadToday(HqTiersStats stats) {
+        todayRequested = true;
+        if (!uuid.equals(minecraft.getUser().getProfileId())) return;
+        TrGained.today(uuid, stats).thenAccept(changes -> minecraft.execute(() -> today = changes));
     }
 
     private void loadHistory() {
@@ -182,6 +196,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                     historyLoading = false;
                     historyFailed = error != null;
                     historyPoints = historyFailed ? List.of() : points;
+                    historyToday = TrChange.since(historyPoints, TrChange.startOfDay());
                     if (historyFailed) init();
                 }));
     }
@@ -248,6 +263,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         historyRequest++;
         historyRequested = false;
         historyPoints = null;
+        historyToday = null;
         graphXPositions = null;
         graphYPositions = null;
         init();
@@ -367,12 +383,13 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                 .append(Component.literal(" " + HqTiersFormatter.displayName(best.ladder())).withColor(0xB5A98E));
     }
 
-    private static List<Tile> globalTiles(HqTiersStats stats) {
+    private List<Tile> globalTiles(HqTiersStats stats) {
         var tiles = new ArrayList<Tile>();
         var global = stats.ladders().get("GLOBAL");
         if (global == null) return tiles;
         tiles.add(new Tile("Global", Component.empty().append(HqTiersFormatter.icon("GLOBAL"))
                 .append(Component.literal(global.hasPosition() ? " #" + global.position() : " Unranked").withColor(0xFFD86B)), TEXT_WHITE));
+        if (!today.isEmpty()) tiles.add(new Tile("Today", TrChange.sum(today.values()).text(), TEXT_WHITE));
         tiles.add(new Tile("Record", record(global), TEXT_WHITE));
         tiles.add(new Tile("Win rate", Component.literal(winRate(global)), wlColor(global.wins(), global.losses())));
         return tiles;
@@ -387,6 +404,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         tiles.add(new Tile("Tier", Component.literal(unranked ? "Unranked" : label + "  " + ladder.progressText(true)),
                 unranked ? TEXT_DIM : 0xFF000000 | ladder.tierColorInt()));
         if (ladder.hasPosition()) tiles.add(new Tile("Rank", Component.literal("#" + ladder.position()), 0xFFFFD700));
+        if (historyToday != null && historyToday.played()) tiles.add(new Tile("Today", historyToday.text(), TEXT_WHITE));
         tiles.add(new Tile("Record", record(ladder), TEXT_WHITE));
         tiles.add(new Tile("Win rate", Component.literal(winRate(ladder)), wlColor(ladder.wins(), ladder.losses())));
         return tiles;
@@ -471,8 +489,15 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                 ctx.fill(tierX - 2, textY - 1, right, textY + font.lineHeight, LoadingVisuals.fade(0xFF57421C, r));
             }
             ctx.drawString(font, tier, tierX, textY, LoadingVisuals.fade(isBest ? TEXT_TITLE : color, r));
-            String rating = unranked ? "—" : l.progressText(!compact);
+            TrChange change = unranked ? null : today.get(l.ladder());
+            String rating = unranked ? "—" : l.progressText(!compact && change == null);
             ctx.drawString(font, rating, trX, textY, LoadingVisuals.fade(color, r));
+            if (change != null) {
+                int changeX = trX + font.width(rating) + 4;
+                if (changeX + font.width(change.signed()) < pl + col(pw, 3, compact) + shift) {
+                    ctx.drawString(font, change.signed(), changeX, textY, LoadingVisuals.fade(0xFF000000 | change.color(), r));
+                }
+            }
 
             String rankStr = l.hasPosition() ? "#" + l.position() : "—";
             int rankCol = l.hasPosition() ? 0xFFFFD700 : TEXT_DIM;

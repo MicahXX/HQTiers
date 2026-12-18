@@ -112,6 +112,8 @@ public final class HqTiersConfigScreen {
                 .enabledWhen(chatShown);
 
         Group duels = tab.group("duels").name("Duels");
+        duels.add(toggle("trGained", "Show TR gained", "After a ranked duel on PvPHQ, show the TR you won or lost in chat. See your whole day with /hqtiers today.", false,
+                () -> HqTiersClientConfig.trGained, value -> HqTiersClientConfig.trGained = value));
         var cardShown = duels.add(toggle("opponentCard", "Show opponent card", "When a duel starts on PvPHQ, show your opponent's tier, record and your results against them.", false,
                 () -> HqTiersClientConfig.opponentCard, value -> HqTiersClientConfig.opponentCard = value));
         duels.add(ChoiceOption.ofEnum("opponentCardPosition", CardPosition.TOP_LEFT))
