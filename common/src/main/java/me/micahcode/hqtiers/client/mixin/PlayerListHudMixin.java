@@ -3,7 +3,6 @@ package me.micahcode.hqtiers.client.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
-import me.micahcode.hqtiers.client.HqTiersMinecraftCompat;
 import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -21,7 +20,7 @@ public class PlayerListHudMixin {
     private Component hqtiers$appendTabStats(Component current, PlayerInfo entry) {
         if (!HqTiersClientConfig.tabListEnabled) return current;
 
-        var uuid = HqTiersMinecraftCompat.profileId(entry.getProfile());
+        var uuid = entry.getProfile().id();
 
         return HqTiersClientState.cache().get(uuid)
                 .map(stats -> {

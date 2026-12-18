@@ -12,6 +12,9 @@ iconFile = "assets/hqtiers/icon.png"
 authors = "${mod_author}"
 description = '''${description}'''
 
+[modproperties.${mod_id}]
+soloconfiglib = "me.micahcode.hqtiers.client.config.HqTiersConfigScreen::CONFIG"
+
 [[mixins]]
 config = "hqtiers.client.mixins.json"
 
@@ -32,6 +35,6 @@ side = "CLIENT"
 [[dependencies.${mod_id}]]
 modId = "soloconfiglib"
 type = "required"
-versionRange = "[1.0,)"
+versionRange = "[1.1,)"
 ordering = "NONE"
 side = "CLIENT"

@@ -5,6 +5,7 @@ import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.fetching.HqTiersCache;
 import me.micahcode.hqtiers.client.input.HqTiersKeybinds;
 import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
+import me.micahcode.hqtiers.client.model.DuelTracker;
 import me.micahcode.hqtiers.client.model.PvphqKit;
 import me.micahcode.hqtiers.client.platform.Platform;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,7 @@ public final class HqTiersClient {
         HqTiersKeybinds.tick(client);
         if (++prefetchTicks % 5 != 0) return;
         PvphqKit.update(client);
+        DuelTracker.update(client);
         if (client.player == null || client.level == null) return;
         HqTiersCache cache = HqTiersClientState.cache();
         if (!leaderboardWarmed) {

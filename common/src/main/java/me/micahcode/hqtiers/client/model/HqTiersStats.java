@@ -9,6 +9,16 @@ import java.util.Optional;
 import java.util.UUID;
 
 public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladders, long lastUpdated) {
+    // looked up every frame for every player, going through all ladders each time is wasted
+    @Override
+    public int hashCode() {
+        return 31 * uuid.hashCode() + Long.hashCode(lastUpdated);
+    }
+
+    public boolean hasPlayedRanked() {
+        return ladders.values().stream().anyMatch(LadderStats::hasPlayedRanked);
+    }
+
     public Optional<LadderStats> ladder(String ladder) {
         return Optional.ofNullable(ladders.get(HqTiersClientConfig.normalizeLadder(ladder)))
                 .filter(LadderStats::hasPlayedRanked);

@@ -5,6 +5,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.EnumMap;
@@ -34,6 +35,9 @@ public final class HqTiersClientConfig {
     public static boolean chatAlwaysLeft = true;
     public static boolean versionCheckEnabled = true;
     public static boolean leaderboardHeads = false;
+    public static boolean opponentCard = false;
+    public static CardPosition opponentCardPosition = CardPosition.TOP_LEFT;
+    public static int opponentCardSeconds = 10;
     public static String preferredLadder = "SWORD";
     public static DisplayMode displayMode = DisplayMode.CURRENT_KIT;
     public static boolean rankSectionEnabled = true;
@@ -128,6 +132,9 @@ public final class HqTiersClientConfig {
             chatEnabled = data.chatEnabled;
             chatAlwaysLeft = data.chatAlwaysLeft;
             leaderboardHeads = data.leaderboardHeads;
+            opponentCard = data.opponentCard;
+            opponentCardPosition = data.opponentCardPosition == null ? CardPosition.TOP_LEFT : data.opponentCardPosition;
+            opponentCardSeconds = Math.clamp(data.opponentCardSeconds, 3, 30);
             versionCheckEnabled = data.versionCheckEnabled == null || data.versionCheckEnabled;
             preferredLadder = normalizeLadder(data.preferredLadder == null ? "SWORD" : data.preferredLadder);
             displayMode = DisplayMode.fromName(data.displayMode);
@@ -211,8 +218,18 @@ public final class HqTiersClientConfig {
                 }
             }
             configVersion.incrementAndGet();
-        } catch (IOException | com.google.gson.JsonParseException | IllegalArgumentException exception) {
+        } catch (IOException | RuntimeException exception) {
             Hqtiers.logger.warn("Failed to load HqTiers config.", exception);
+            keepBrokenFile();
+        }
+    }
+
+    // the next save would replace it, and the presets in it with it
+    private static void keepBrokenFile() {
+        try {
+            Files.copy(CONFIG_PATH, CONFIG_PATH.resolveSibling("hqtiers.json.bak"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException exception) {
+            Hqtiers.logger.warn("Could not back up the broken HqTiers config.", exception);
         }
     }
 
@@ -220,9 +237,12 @@ public final class HqTiersClientConfig {
         configVersion.incrementAndGet();
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
-            try (Writer writer = Files.newBufferedWriter(CONFIG_PATH)) {
+            // written next to it first, a crash halfway would otherwise leave half a file
+            Path temp = CONFIG_PATH.resolveSibling("hqtiers.json.tmp");
+            try (Writer writer = Files.newBufferedWriter(temp)) {
                 GSON.toJson(Data.fromCurrent(), writer);
             }
+            Files.move(temp, CONFIG_PATH, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
             Hqtiers.logger.warn("Failed to save HqTiers config.", exception);
         }
@@ -364,6 +384,9 @@ public final class HqTiersClientConfig {
         boolean chatEnabled = true;
         boolean chatAlwaysLeft = true;
         Boolean versionCheckEnabled = true;
+        boolean opponentCard = false;
+        CardPosition opponentCardPosition = CardPosition.TOP_LEFT;
+        int opponentCardSeconds = 10;
         String preferredLadder = "SWORD";
         String displayMode = DisplayMode.CURRENT_KIT.name();
         boolean rankSectionEnabled = true;
@@ -409,6 +432,9 @@ public final class HqTiersClientConfig {
             data.chatAlwaysLeft = HqTiersClientConfig.chatAlwaysLeft;
             data.versionCheckEnabled = HqTiersClientConfig.versionCheckEnabled;
             data.leaderboardHeads = HqTiersClientConfig.leaderboardHeads;
+            data.opponentCard = HqTiersClientConfig.opponentCard;
+            data.opponentCardPosition = HqTiersClientConfig.opponentCardPosition;
+            data.opponentCardSeconds = HqTiersClientConfig.opponentCardSeconds;
             data.preferredLadder = HqTiersClientConfig.preferredLadder;
             data.displayMode = HqTiersClientConfig.displayMode.name();
             data.rankSectionEnabled = HqTiersClientConfig.gamemodeIconEnabled || HqTiersClientConfig.tierEnabled;

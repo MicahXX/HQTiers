@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.LongSupplier;
 
@@ -16,6 +17,7 @@ import me.micahcode.hqtiers.client.model.HqTiersStats;
 public class HqTiersCache {
     private static final long CACHE_TTL = 300_000;
     private static final long EMPTY_TTL = 30_000;
+    private static final long LOG_INTERVAL = 60_000;
     private static final long[] RETRY_DELAYS = {500, 1_500, 15_000, 30_000, 60_000};
     private static final int MAX_ATTEMPTS = 3;
     private static final int MAX_ENTRIES = 1500;
@@ -25,6 +27,7 @@ public class HqTiersCache {
     private final Map<UUID, Entry> entries = new LinkedHashMap<>(256, 0.75f, true);
     private long revision;
     private long nextManualRefresh;
+    private long nextFailureLog;
 
     public HqTiersCache() {
         this(new HqTiersApiClient(), new HqTiersRequestQueue(), System::currentTimeMillis);
@@ -36,13 +39,20 @@ public class HqTiersCache {
         this.clock = clock;
     }
 
+    /** NPCs and players on offline servers have made up UUIDs PvPHQ can't know. */
+    public static boolean isRealPlayer(UUID uuid) {
+        return uuid.version() == 4;
+    }
+
     public synchronized Optional<HqTiersStats> get(UUID uuid) {
+        if (!isRealPlayer(uuid)) return Optional.empty();
         Entry entry = entries.get(uuid);
         if (entry == null || entry.inFlight == null && clock.getAsLong() >= entry.refreshAt) fetch(uuid);
         return Optional.ofNullable(entries.get(uuid).stats);
     }
 
     public synchronized CompletableFuture<HqTiersStats> fetch(UUID uuid) {
+        if (!isRealPlayer(uuid)) return CompletableFuture.completedFuture(null);
         Entry entry = entries.get(uuid);
         if (entry == null) {
             entry = new Entry();
@@ -59,12 +69,14 @@ public class HqTiersCache {
 
     public synchronized CompletableFuture<HqTiersStats> fetchVisible(UUID uuid) {
         var result = fetch(uuid);
-        requests.prioritize(entries.get(uuid).queued);
+        Entry entry = entries.get(uuid);
+        if (entry != null) requests.prioritize(entry.queued);
         return result;
     }
 
     public synchronized Status status(UUID uuid) {
         Entry entry = entries.get(uuid);
+        if (!isRealPlayer(uuid)) return Status.MISSING;
         if (entry == null) return Status.LOADING;
         if (entry.stats != null) return Status.READY;
         if (entry.inFlight != null) return Status.LOADING;
@@ -87,7 +99,7 @@ public class HqTiersCache {
                 entry.emptyResults = ranked ? 0 : entry.emptyResults + 1;
                 if (ranked || !hasTier(entry.stats) || entry.emptyResults >= 2) entry.stats = stats;
                 entry.failures = 0;
-                entry.refreshAt = clock.getAsLong() + (ranked ? CACHE_TTL : EMPTY_TTL);
+                entry.refreshAt = clock.getAsLong() + (ranked ? CACHE_TTL : emptyTtl(entry.emptyResults));
                 revision++;
             } else {
                 entry.failures++;
@@ -100,14 +112,28 @@ public class HqTiersCache {
                     request(uuid, entry, result, attempt + 1, delay);
                     return;
                 }
-                entry.refreshAt = clock.getAsLong() + (retryable ? delay : 60_000);
-                Hqtiers.logger.warn("Failed to fetch HQPvP ranked stats for {}", uuid, failure);
+                boolean queueFull = failure instanceof RejectedExecutionException;
+                entry.refreshAt = clock.getAsLong() + (queueFull ? 5_000 : retryable ? delay : 60_000);
+                if (!queueFull) logFailure(uuid, failure);
             }
             available = entry.stats;
             entry.inFlight = null;
             entry.queued = null;
         }
         result.complete(available);
+    }
+
+    // most players never played ranked, no need to ask for them every 30 seconds
+    private static long emptyTtl(int emptyResults) {
+        return Math.min(CACHE_TTL, EMPTY_TTL << Math.min(emptyResults - 1, 4));
+    }
+
+    // a full server would otherwise fill the log while PvPHQ is down
+    private void logFailure(UUID uuid, Throwable failure) {
+        long now = clock.getAsLong();
+        if (now < nextFailureLog) return;
+        nextFailureLog = now + LOG_INTERVAL;
+        Hqtiers.logger.warn("Failed to fetch PvPHQ ranked stats for {}: {}", uuid, failure.toString());
     }
 
     private void trim() {
