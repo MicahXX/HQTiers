@@ -76,3 +76,12 @@ sourceSets.configureEach {
         }
     }
 }
+
+// quilt loads the fabric jar as it is, this only gives it its own file
+def quiltJar = tasks.register('quiltJar', Zip) {
+    from(zipTree(tasks.named('jar').flatMap { it.archiveFile }))
+    archiveBaseName = "${archives_base_name}-quilt"
+    archiveExtension = 'jar'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+}
+tasks.named('assemble') { dependsOn quiltJar }
