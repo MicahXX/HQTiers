@@ -38,6 +38,7 @@ public final class HqTiersClientConfig {
     public static boolean opponentCard = false;
     public static CardPosition opponentCardPosition = CardPosition.TOP_LEFT;
     public static int opponentCardSeconds = 10;
+    public static boolean trGained = false;
     public static String preferredLadder = "SWORD";
     public static DisplayMode displayMode = DisplayMode.CURRENT_KIT;
     public static boolean rankSectionEnabled = true;
@@ -135,6 +136,7 @@ public final class HqTiersClientConfig {
             opponentCard = data.opponentCard;
             opponentCardPosition = data.opponentCardPosition == null ? CardPosition.TOP_LEFT : data.opponentCardPosition;
             opponentCardSeconds = Math.clamp(data.opponentCardSeconds, 3, 30);
+            trGained = data.trGained;
             versionCheckEnabled = data.versionCheckEnabled == null || data.versionCheckEnabled;
             preferredLadder = normalizeLadder(data.preferredLadder == null ? "SWORD" : data.preferredLadder);
             displayMode = DisplayMode.fromName(data.displayMode);
@@ -387,6 +389,7 @@ public final class HqTiersClientConfig {
         boolean opponentCard = false;
         CardPosition opponentCardPosition = CardPosition.TOP_LEFT;
         int opponentCardSeconds = 10;
+        boolean trGained = false;
         String preferredLadder = "SWORD";
         String displayMode = DisplayMode.CURRENT_KIT.name();
         boolean rankSectionEnabled = true;
@@ -435,6 +438,7 @@ public final class HqTiersClientConfig {
             data.opponentCard = HqTiersClientConfig.opponentCard;
             data.opponentCardPosition = HqTiersClientConfig.opponentCardPosition;
             data.opponentCardSeconds = HqTiersClientConfig.opponentCardSeconds;
+            data.trGained = HqTiersClientConfig.trGained;
             data.preferredLadder = HqTiersClientConfig.preferredLadder;
             data.displayMode = HqTiersClientConfig.displayMode.name();
             data.rankSectionEnabled = HqTiersClientConfig.gamemodeIconEnabled || HqTiersClientConfig.tierEnabled;
