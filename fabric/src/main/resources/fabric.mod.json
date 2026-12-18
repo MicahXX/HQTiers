@@ -32,7 +32,7 @@
     "fabricloader": ">=${fabric_loader_min}",
     "fabric-api": "*",
     "minecraft": "${fabric_minecraft_range}",
-    "soloconfiglib": ">=1.0"
+    "soloconfiglib": ">=1.1"
   },
   "suggests": {
     "modmenu": "*"

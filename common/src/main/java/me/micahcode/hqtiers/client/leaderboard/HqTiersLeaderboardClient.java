@@ -18,6 +18,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import me.micahcode.hqtiers.Hqtiers;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
@@ -139,7 +140,7 @@ public final class HqTiersLeaderboardClient {
             JsonArray tiers = object.has("tiers") && object.get("tiers").isJsonArray()
                     ? object.getAsJsonArray("tiers") : new JsonArray();
             String uuid = string(object, "uuid", "");
-            if (uuid.isBlank()) continue;
+            if (!isUuid(uuid)) continue;
             List<Tier> tags = new ArrayList<>();
             for (JsonElement tier : tiers) {
                 if (!tier.isJsonObject()) continue;
@@ -154,10 +155,19 @@ public final class HqTiersLeaderboardClient {
                     HqTiersRankSystem.progressText(intValue(object, "tr", 0), false), string(object, "tier", null), string(object, "tierColor", null),
                     intValue(object, "points", 0), tiers.size(), List.copyOf(tags)));
         }
-        JsonObject page = root.getAsJsonObject("page");
-        boolean hasMore = page != null && page.has("hasNext") && page.get("hasNext").getAsBoolean();
+        JsonObject page = root.get("page") instanceof JsonObject object ? object : null;
+        boolean hasMore = page != null && page.get("hasNext") instanceof JsonPrimitive next && next.getAsBoolean();
         return new LeaderboardPage(List.copyOf(entries), hasMore && !entries.isEmpty(),
                 page == null ? entries.size() : intValue(page, "total", entries.size()));
+    }
+
+    private static boolean isUuid(String value) {
+        try {
+            UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
     }
 
     record LeaderboardPage(List<Entry> entries, boolean hasMore, int total) {}
