@@ -1,5 +1,6 @@
 plugins {
     id 'multiloader-loader'
+    id 'multiloader-publish'
     id 'net.fabricmc.fabric-loom'
 }
 
@@ -76,3 +77,5 @@ sourceSets.configureEach {
         }
     }
 }
+
+publishJar('Fabric', tasks.named('jar'))
