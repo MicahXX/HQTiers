@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -84,9 +85,39 @@ final class RatingHistoryClient {
     }
 
     private CompletableFuture<List<Point>> matches(UUID uuid, String ladder) {
+        return fetch(matchesUri(uuid, ladder, EXTENDED), true);
+    }
+
+    private URI matchesUri(UUID uuid, String ladder, int limit) {
         String mode = HqTiersClientConfig.toApiLadder(ladder).orElseThrow();
         String slug = mode.equals("HT_CART") ? "cart" : mode.toLowerCase(Locale.ROOT);
-        return fetch(base.resolve("v1/players/" + uuid + "/rating-history/" + slug + "?limit=" + EXTENDED), true);
+        return base.resolve("v1/players/" + uuid + "/rating-history/" + slug + "?limit=" + limit);
+    }
+
+    /** At least all of today's matches. */
+    CompletableFuture<List<Point>> recent(UUID uuid, String ladder, boolean refresh) {
+        URI recent = matchesUri(uuid, ladder, RECENT);
+        URI extended = matchesUri(uuid, ladder, EXTENDED);
+        if (refresh) forget(recent, extended);
+        return fetch(recent, true).thenCompose(points -> covers(points, RECENT, TrChange.startOfDay())
+                ? CompletableFuture.completedFuture(points) : fetch(extended, true));
+    }
+
+    /** One gamemode after the other, all at once would be a lot of requests. */
+    CompletableFuture<Map<String, TrChange>> today(UUID uuid, List<String> ladders) {
+        CompletableFuture<Map<String, TrChange>> result = CompletableFuture.completedFuture(new LinkedHashMap<>());
+        for (String ladder : ladders) {
+            result = result.thenCompose(changes -> recent(uuid, ladder, false).handle((points, error) -> {
+                var change = error != null ? null : TrChange.since(points, TrChange.startOfDay());
+                if (change != null && change.played()) changes.put(ladder, change);
+                return changes;
+            }));
+        }
+        return result;
+    }
+
+    private synchronized void forget(URI... uris) {
+        for (URI uri : uris) cache.remove(uri);
     }
 
     record Duels(int wins, int losses) {}

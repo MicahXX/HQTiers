@@ -6,10 +6,13 @@ import me.micahcode.hqtiers.client.fetching.HqTiersCache;
 import me.micahcode.hqtiers.client.fetching.MojangProfileResolver;
 import me.micahcode.hqtiers.client.leaderboard.HqTiersLeaderboardScreen;
 import me.micahcode.hqtiers.client.leaderboard.OpponentCard;
+import me.micahcode.hqtiers.client.leaderboard.TrChange;
+import me.micahcode.hqtiers.client.leaderboard.TrGained;
 import me.micahcode.hqtiers.client.model.PvphqKit;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.function.BiConsumer;
@@ -62,6 +65,11 @@ public final class HqTiersCommands {
                 .then(LiteralArgumentBuilder.<S>literal("card")
                         .then(RequiredArgumentBuilder.<S, String>argument("player", StringArgumentType.word()).suggests(players())
                                 .executes(context -> showCard(StringArgumentType.getString(context, "player")))))
+                .then(LiteralArgumentBuilder.<S>literal("today")
+                        .executes(context -> showOwnToday(cache))
+                        .then(RequiredArgumentBuilder.<S, String>argument("player", StringArgumentType.word()).suggests(players())
+                                .executes(context -> resolvePlayer(StringArgumentType.getString(context, "player"),
+                                        (uuid, name) -> showToday(cache, uuid, name)))))
                 .then(LiteralArgumentBuilder.<S>literal("nametag")
                         .executes(context -> toggle("nametags",
                                 !HqTiersClientConfig.nametagEnabled, value -> HqTiersClientConfig.nametagEnabled = value)))
@@ -145,6 +153,36 @@ public final class HqTiersCommands {
 
     private static int showCard(String player) {
         return resolvePlayer(player, (uuid, name) -> OpponentCard.show(uuid, name, PvphqKit.current()));
+    }
+
+    private static int showOwnToday(HqTiersCache cache) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            error(Component.literal("You need to be in-game to use HQTiers."));
+            return 0;
+        }
+        showToday(cache, selfUuid(client), client.player.getName().getString());
+        return 1;
+    }
+
+    private static void showToday(HqTiersCache cache, UUID uuid, String name) {
+        cache.fetchVisible(uuid).thenCompose(stats -> stats == null ? CompletableFuture.completedFuture(null) : TrGained.today(uuid, stats))
+                .thenAccept(today -> Minecraft.getInstance().execute(() -> {
+                    if (today == null) {
+                        String message = cache.status(uuid) == HqTiersCache.Status.MISSING
+                                ? name + " has not played PvPHQ ranked." : "Could not load PvPHQ stats. Please try again.";
+                        feedback(Component.literal(message).withStyle(ChatFormatting.YELLOW));
+                        return;
+                    }
+                    if (today.isEmpty()) {
+                        feedback(Component.literal(name + " has not played ranked today.").withStyle(ChatFormatting.YELLOW));
+                        return;
+                    }
+                    TrChange total = TrChange.sum(today.values());
+                    feedback(Component.literal(name + " today: ").withStyle(ChatFormatting.GOLD).append(total.text()).append("  ").append(total.record()));
+                    today.forEach((ladder, change) -> feedback(Component.empty().append(HqTiersFormatter.icon(ladder))
+                            .append(" " + HqTiersFormatter.displayName(ladder) + "  ").append(change.text()).append("  ").append(change.record())));
+                }));
     }
 
     private static int openStatsScreen(UUID uuid, String name) {
@@ -239,7 +277,7 @@ public final class HqTiersCommands {
         return null;
     }
 
-    private static void feedback(Component message) {
+    public static void feedback(Component message) {
         Minecraft client = Minecraft.getInstance();
         client.gui.hud.getChat().addClientSystemMessage(message);
         client.getNarrator().saySystemChatQueued(message);
