@@ -1,0 +1,60 @@
+// publish.bat uploads with this, without -Pupload it's only a test run
+import me.modmuss50.mpp.PublishModTask
+
+plugins {
+    id 'me.modmuss50.mod-publish-plugin'
+}
+
+publishMods {
+    dryRun = !providers.gradleProperty('upload').present
+    type = STABLE
+    version = mod_version
+    changelog = providers.fileContents(layout.projectDirectory.file(
+            providers.gradleProperty('changelog_file').orElse("${rootDir}/CHANGELOG.md"))).asText
+}
+
+ext.publishJar = { String loader, jar, String gameVersions = game_versions ->
+    publishMods {
+        curseforge("curseforge${loader}") {
+            file = jar.flatMap { it.archiveFile }
+            displayName = jar.flatMap { it.archiveFileName }
+            modLoaders.add(loader)
+            projectId = curseforge_id
+            accessToken = providers.gradleProperty('curseforge_token')
+            minecraftVersions.addAll(gameVersions.split(','))
+            javaVersions.add(JavaVersion.toVersion(java_version))
+            client = true
+            requires('soloconfiglib-scl')
+            if (loader != 'NeoForge') {
+                requires('fabric-api')
+                optional('modmenu')
+            }
+        }
+        modrinth("modrinth${loader}") {
+            file = jar.flatMap { it.archiveFile }
+            displayName = "${mod_name} ${mod_version} ${loader}"
+            modLoaders.add(loader)
+            projectId = modrinth_id
+            accessToken = providers.gradleProperty('modrinth_token')
+            minecraftVersions.addAll(gameVersions.split(','))
+            environment = CLIENT_ONLY
+            requires('scl')
+            if (loader != 'NeoForge') {
+                requires('fabric-api')
+                optional('modmenu')
+            }
+        }
+    }
+}
+
+['Curseforge', 'Modrinth'].each { site ->
+    tasks.register("publish${site}") {
+        dependsOn(tasks.withType(PublishModTask).matching { it.name.startsWith("publish${site}") })
+    }
+}
+
+tasks.withType(PublishModTask).configureEach {
+    doLast {
+        logger.quiet("${dryRun.get() ? 'Ready' : 'Uploaded'}: ${platform.file.get().asFile.name} (${platform.name})")
+    }
+}
