@@ -11,6 +11,7 @@ import me.micahcode.soloconfiglib.api.SoloConfig;
 import me.micahcode.soloconfiglib.api.Theme;
 import me.micahcode.soloconfiglib.api.option.BooleanOption;
 import me.micahcode.soloconfiglib.api.option.ChoiceOption;
+import me.micahcode.soloconfiglib.api.option.NumberOption;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -23,7 +24,7 @@ import java.util.function.Supplier;
  * {@link HqTiersClientConfig}: every option is bound to its field and HQTiers saves its own file.
  */
 public final class HqTiersConfigScreen {
-    /** Also listed under the "soloconfiglib" entrypoint, which gives it a Mod Menu button. */
+    /** Listed under the "soloconfiglib" entrypoint and NeoForge mod property, so SCL finds it at startup. */
     public static final SoloConfig CONFIG = build();
 
     private HqTiersConfigScreen() {}
@@ -109,6 +110,22 @@ public final class HqTiersConfigScreen {
         chat.add(toggle("chatLeft", "Keep chat stats on the left", "Place all stats before the sender's name. Turn off to follow your nametag layout.", true,
                 () -> HqTiersClientConfig.chatAlwaysLeft, value -> HqTiersClientConfig.chatAlwaysLeft = value))
                 .enabledWhen(chatShown);
+
+        Group duels = tab.group("duels").name("Duels");
+        var cardShown = duels.add(toggle("opponentCard", "Show opponent card", "When a duel starts on PvPHQ, show your opponent's tier, record and your results against them.", false,
+                () -> HqTiersClientConfig.opponentCard, value -> HqTiersClientConfig.opponentCard = value));
+        duels.add(ChoiceOption.ofEnum("opponentCardPosition", CardPosition.TOP_LEFT))
+                .name("Card position")
+                .description("Where the opponent card appears. Try it in a world with /hqtiers card <player>.")
+                .format(value -> Component.literal(value.label))
+                .bind(() -> HqTiersClientConfig.opponentCardPosition, value -> HqTiersClientConfig.opponentCardPosition = value)
+                .enabledWhen(cardShown);
+        duels.add(NumberOption.ofInt("opponentCardSeconds", 10))
+                .range(3, 30).slider().unit("s")
+                .name("Card time")
+                .description("How long the opponent card stays once the stats have loaded.")
+                .bind(() -> HqTiersClientConfig.opponentCardSeconds, value -> HqTiersClientConfig.opponentCardSeconds = value)
+                .enabledWhen(cardShown);
 
         Group leaderboard = tab.group("leaderboard").name("Leaderboard");
         leaderboard.add(toggle("leaderboardHeads", "Show player heads", "Load a skin portrait beside each visible leaderboard entry.", false,

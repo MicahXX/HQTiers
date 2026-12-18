@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -20,11 +21,12 @@ import java.util.UUID;
 
 final class PlayerComparisonScreen extends Screen {
     private static final int SWAP_WIDTH = 20;
+    private static final int TOP = ScreenStyle.HEADER_TOP;
     private final Screen parent;
     private final Column first;
     private final Column second = new Column("");
     private final List<String> rows = new ArrayList<>();
-    private int tableTop() { return topInset() + 88; }
+    private int tableTop() { return TOP + 101; }
     private boolean initialLookup;
     private ComparisonView view = ComparisonView.STANDINGS;
     private int scroll;
@@ -48,14 +50,14 @@ final class PlayerComparisonScreen extends Screen {
     protected void init() {
         int left = left();
         int half = panelWidth() / 2;
-        int fieldWidth = half - SWAP_WIDTH / 2 - 4;
-        field(first, "First player", left, fieldWidth);
-        field(second, "Second player", left + panelWidth() - fieldWidth, fieldWidth);
-        addRenderableWidget(LeaderboardButton.create("⇄", left + half - SWAP_WIDTH / 2, topInset() + 8, SWAP_WIDTH, 18, false, this::swap))
+        int fieldWidth = half - SWAP_WIDTH / 2 - 44;
+        field(first, "First player", left + 40, fieldWidth);
+        field(second, "Second player", left + panelWidth() - 40 - fieldWidth, fieldWidth);
+        addRenderableWidget(LeaderboardButton.create("⇄", left + half - SWAP_WIDTH / 2, TOP + 11, SWAP_WIDTH, 18, false, this::swap))
                 .setTooltip(Tooltip.create(Component.literal("Swap players")));
         int tabWidth = Math.min(78, (panelWidth() - 8) / ComparisonView.values().length);
         for (var tab : ComparisonView.values()) {
-            var button = addRenderableWidget(LeaderboardButton.create(tab.label, left + tab.ordinal() * (tabWidth + 3), topInset() + 30, tabWidth, 17, tab == view, () -> {
+            var button = addRenderableWidget(LeaderboardButton.create(tab.label, left + tab.ordinal() * (tabWidth + 3), TOP + 44, tabWidth, 17, tab == view, () -> {
                 view = tab;
                 scroll = 0;
                 refreshCells();
@@ -65,12 +67,8 @@ final class PlayerComparisonScreen extends Screen {
             }));
             button.active = tab != view;
         }
-        compare = addRenderableWidget(LeaderboardButton.create("Compare", rightEdge() - 116, panelBottom() - 23, 58, 18, false, () -> {
-            scroll = 0;
-            lookup(first);
-            lookup(second);
-        }));
-        addRenderableWidget(LeaderboardButton.create("Back", rightEdge() - 54, panelBottom() - 23, 54, 18, false, this::onClose));
+        compare = addRenderableWidget(LeaderboardButton.create("Compare", rightEdge() - 116, height - 22, 58, 18, false, this::compare));
+        addRenderableWidget(LeaderboardButton.create("Back", rightEdge() - 54, height - 22, 54, 18, false, this::onClose));
         updateButton();
         if (initialLookup) {
             initialLookup = false;
@@ -79,12 +77,27 @@ final class PlayerComparisonScreen extends Screen {
         }
     }
 
+    private void compare() {
+        scroll = 0;
+        lookup(first);
+        lookup(second);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isConfirmation() && getFocused() instanceof EditBox && compare.active) {
+            compare();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
     private int rightEdge() {
         return left() + panelWidth();
     }
 
     private void field(Column column, String label, int x, int w) {
-        var input = new EditBox(font, x, topInset() + 8, w, 18, Component.literal(label));
+        var input = new LeaderboardField(font, x, TOP + 11, w, 18, label);
         input.setHint(Component.literal(label));
         input.setMaxLength(16);
         input.setValue(column.name);
@@ -208,18 +221,20 @@ final class PlayerComparisonScreen extends Screen {
         int right = left + panelWidth();
         int labelWidth = Math.min(90, panelWidth() / 4);
         int columnWidth = (panelWidth() - labelWidth) / 2;
-        ctx.fill(0, 0, width, height, 0xF0100C05);
-        ctx.fill(0, 0, width / 4, height, 0x08FFFFFF);
-        ctx.fill(left, topInset() + 52, right, panelBottom() - 28, 0xCC1A1408);
-        ctx.fill(left, topInset() + 52, right, topInset() + 68, 0xDD2A1E0C);
-        ctx.fill(left, topInset() + 67, right, topInset() + 68, 0xFFD4AF37);
+        ScreenStyle.background(ctx, width, height);
+        ScreenStyle.header(ctx, left, right);
+        face(ctx, first, left + 8);
+        face(ctx, second, right - 8 - ScreenStyle.FACE);
+        ctx.fill(left, TOP + 65, right, height - 28, 0xCC1A1408);
+        ctx.fill(left, TOP + 65, right, TOP + 81, 0xDD2A1E0C);
+        ctx.fill(left, TOP + 80, right, TOP + 81, 0xFFD4AF37);
         super.extractRenderState(ctx, mx, my, delta);
         int x1 = left + labelWidth;
         int x2 = x1 + columnWidth;
-        draw(ctx, "Ladder", left + 2, topInset() + 56, 0xFFFFE7A3);
+        draw(ctx, "Gamemode", left + 6, TOP + 69, 0xFFFFE7A3);
         header(ctx, first, x1, columnWidth, mx, my);
         header(ctx, second, x2, columnWidth, mx, my);
-        draw(ctx, "Best", left + 2, topInset() + 73, 0xFFB9AA8B);
+        draw(ctx, "Best", left + 6, TOP + 86, 0xFFB9AA8B);
         best(ctx, first, x1, columnWidth);
         best(ctx, second, x2, columnWidth);
         if (first.stats == null && second.stats == null) {
@@ -251,9 +266,9 @@ final class PlayerComparisonScreen extends Screen {
             }
             ctx.fill(left + 6, y + view.rowHeight - 3, right - 6, y + view.rowHeight - 2, 0x225C503A);
             ctx.fill(x2 - 5, y - 2, x2 - 4, y + view.rowHeight - 3, 0x225C503A);
-            ctx.text(font, HqTiersFormatter.icon(ladder), left + 2, y, LoadingVisuals.fade(0xFFFFFFFF, reveal), true);
-            draw(ctx, font.plainSubstrByWidth(HqTiersFormatter.displayName(ladder), labelWidth - 16),
-                    left + 13, y, LoadingVisuals.fade(0xFFFFF8E8, reveal));
+            ctx.text(font, HqTiersFormatter.icon(ladder), left + 6, y, LoadingVisuals.fade(0xFFFFFFFF, reveal), true);
+            draw(ctx, font.plainSubstrByWidth(HqTiersFormatter.displayName(ladder), labelWidth - 24),
+                    left + 20, y, LoadingVisuals.fade(0xFFFFF8E8, reveal));
             drawStats(ctx, first, ladder, x1, y, columnWidth, index);
             drawStats(ctx, second, ladder, x2, y, columnWidth, index);
         }
@@ -262,11 +277,11 @@ final class PlayerComparisonScreen extends Screen {
                     .append(Component.literal("  ·  ").withColor(ComparisonView.NEUTRAL))
                     .append(Component.literal(second.name + " leads " + secondLeads).withColor(secondLeads >= firstLeads ? ComparisonView.AHEAD : ComparisonView.NEUTRAL))
                     .append(Component.literal(even > 0 ? "  ·  " + even + " even" : "").withColor(ComparisonView.NEUTRAL));
-            ctx.text(font, tally, left, panelBottom() - 18, 0xFFFFFFFF, true);
+            ctx.text(font, tally, left + 2, height - 17, 0xFFFFFFFF, true);
         }
         if (rows.size() > capacity) {
             String page = (scroll + 1) + "–" + Math.min(rows.size(), scroll + capacity) + " / " + rows.size();
-            draw(ctx, page, rightEdge() - 122 - font.width(page), panelBottom() - 18, 0xFFAA9875);
+            draw(ctx, page, rightEdge() - 122 - font.width(page), height - 17, 0xFFAA9875);
         }
     }
 
@@ -275,43 +290,48 @@ final class PlayerComparisonScreen extends Screen {
         return view.lead(first.stats.ladder(ladder).orElse(null), second.stats.ladder(ladder).orElse(null));
     }
 
+    private void face(GuiGraphicsExtractor ctx, Column column, int x) {
+        if (column.uuid != null) LeaderboardHeads.draw(ctx, column.uuid.toString(), x, TOP + 8, ScreenStyle.FACE);
+        else draw(ctx, "?", x + 10, TOP + 16, 0xFF8F7A42);
+    }
+
     private void header(GuiGraphicsExtractor ctx, Column column, int x, int w, int mx, int my) {
         int textX = x;
         if (column.uuid != null) {
-            LeaderboardHeads.draw(ctx, column.uuid.toString(), x, topInset() + 55, 9);
+            LeaderboardHeads.draw(ctx, column.uuid.toString(), x, TOP + 68, 9);
             textX += 12;
         }
         String name = font.plainSubstrByWidth(column.name, w - (textX - x) - 3);
         boolean hovered = column.uuid != null && overHeader(column, x, w, mx, my);
-        ctx.text(font, name, textX, topInset() + 56, hovered ? 0xFFFFFFFF : 0xFFFFE7A3, true);
-        if (hovered) ctx.fill(textX, topInset() + 65, textX + font.width(name), topInset() + 66, 0xFFFFE7A3);
+        ctx.text(font, name, textX, TOP + 69, hovered ? 0xFFFFFFFF : 0xFFFFE7A3, true);
+        if (hovered) ctx.fill(textX, TOP + 78, textX + font.width(name), TOP + 79, 0xFFFFE7A3);
     }
 
     private boolean overHeader(Column column, int x, int w, double mx, double my) {
-        return mx >= x && mx < x + w - 4 && my >= topInset() + 52 && my < topInset() + 68 && !column.name.isEmpty();
+        return mx >= x && mx < x + w - 4 && my >= TOP + 65 && my < TOP + 81 && !column.name.isEmpty();
     }
 
     private void best(GuiGraphicsExtractor ctx, Column column, int x, int w) {
         if (column.loading()) {
-            LoadingVisuals.spinner(ctx, x + 4, topInset() + 76, 0xFFE6C888);
-            draw(ctx, "Loading" + LoadingVisuals.dots(), x + 12, topInset() + 73, 0xFFE6C888);
+            LoadingVisuals.spinner(ctx, x + 4, TOP + 89, 0xFFE6C888);
+            draw(ctx, "Loading" + LoadingVisuals.dots(), x + 12, TOP + 86, 0xFFE6C888);
             return;
         }
         if (!column.status.isEmpty()) {
-            draw(ctx, font.plainSubstrByWidth(column.status, w - 4), x, topInset() + 73, 0xFFE6C888);
+            draw(ctx, font.plainSubstrByWidth(column.status, w - 4), x, TOP + 86, 0xFFE6C888);
             return;
         }
         if (column.stats == null) return;
         var bestLadder = column.stats.bestLadder().orElse(null);
         if (bestLadder == null) {
-            draw(ctx, "Unranked", x, topInset() + 73, ComparisonView.NEUTRAL);
+            draw(ctx, "Unranked", x, TOP + 86, ComparisonView.NEUTRAL);
             return;
         }
         Component text = Component.empty().append(HqTiersFormatter.icon(bestLadder.ladder())).append(" ")
                 .append(Component.literal(bestLadder.tierLabel()).withColor(bestLadder.tierColorInt()))
                 .append(Component.literal("  " + HqTiersFormatter.displayName(bestLadder.ladder())).withColor(ComparisonView.NEUTRAL));
-        ctx.enableScissor(x, topInset() + 71, x + w - 4, topInset() + 83);
-        ctx.text(font, text, x, topInset() + 73, 0xFFFFFFFF, true);
+        ctx.enableScissor(x, TOP + 84, x + w - 4, TOP + 96);
+        ctx.text(font, text, x, TOP + 86, 0xFFFFFFFF, true);
         ctx.disableScissor();
     }
 
@@ -320,7 +340,7 @@ final class PlayerComparisonScreen extends Screen {
         for (int i = 0; i < rowsShown; i++) {
             int y = tableTop() + i * view.rowHeight;
             if ((i & 1) == 0) ctx.fill(left, y - 2, right, y + view.rowHeight - 3, 0x332F2611);
-            LoadingVisuals.shimmer(ctx, left + 2, y, left + 50, y + 7, 0x22FFE7A3, i * 80L);
+            LoadingVisuals.shimmer(ctx, left + 6, y, left + 54, y + 7, 0x22FFE7A3, i * 80L);
             if (first.loading()) LoadingVisuals.shimmer(ctx, x1, y, x1 + w * 2 / 3, y + 7, 0x22FFE7A3, i * 80L + 40);
             if (second.loading()) LoadingVisuals.shimmer(ctx, x2, y, x2 + w * 2 / 3, y + 7, 0x22FFE7A3, i * 80L + 80);
         }
@@ -371,19 +391,11 @@ final class PlayerComparisonScreen extends Screen {
     }
 
     private int capacity() {
-        return Math.max(1, (panelBottom() - 26 - tableTop()) / view.rowHeight);
-    }
-
-    private int topInset() {
-        return Math.max(10, (height - 360) / 2);
-    }
-
-    private int panelBottom() {
-        return height - topInset();
+        return Math.max(1, (height - 26 - tableTop()) / view.rowHeight);
     }
 
     private int panelWidth() {
-        return Math.min(540, Math.max(1, width - 40));
+        return ScreenStyle.panelWidth(width);
     }
 
     private int left() {

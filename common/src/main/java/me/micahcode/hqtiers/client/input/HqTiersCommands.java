@@ -1,12 +1,16 @@
 package me.micahcode.hqtiers.client.input;
 
-import me.micahcode.hqtiers.client.HqTiersMinecraftCompat;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
+import me.micahcode.hqtiers.client.config.HqTiersConfigScreen;
 import me.micahcode.hqtiers.client.fetching.HqTiersCache;
 import me.micahcode.hqtiers.client.fetching.MojangProfileResolver;
+import me.micahcode.hqtiers.client.leaderboard.HqTiersLeaderboardScreen;
+import me.micahcode.hqtiers.client.leaderboard.OpponentCard;
+import me.micahcode.hqtiers.client.model.PvphqKit;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.function.BiConsumer;
 
@@ -20,6 +24,7 @@ import me.micahcode.hqtiers.client.leaderboard.HqTiersClientState;
 import me.micahcode.hqtiers.client.leaderboard.HqTiersPlayerStatsScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
@@ -37,7 +42,7 @@ public final class HqTiersCommands {
     private static Stream<String> onlinePlayerNames() {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null) return Stream.empty();
-        return connection.getOnlinePlayers().stream().map(entry -> HqTiersMinecraftCompat.profileName(entry.getProfile()));
+        return connection.getOnlinePlayers().stream().map(entry -> entry.getProfile().name());
     }
 
     private HqTiersCommands() {
@@ -54,12 +59,23 @@ public final class HqTiersCommands {
                         .executes(context -> showSelfGui())
                         .then(RequiredArgumentBuilder.<S, String>argument("player", StringArgumentType.word()).suggests(players())
                                 .executes(context -> showPlayerGui(StringArgumentType.getString(context, "player")))))
+                .then(LiteralArgumentBuilder.<S>literal("card")
+                        .then(RequiredArgumentBuilder.<S, String>argument("player", StringArgumentType.word()).suggests(players())
+                                .executes(context -> showCard(StringArgumentType.getString(context, "player")))))
                 .then(LiteralArgumentBuilder.<S>literal("nametag")
                         .executes(context -> toggle("nametags",
                                 !HqTiersClientConfig.nametagEnabled, value -> HqTiersClientConfig.nametagEnabled = value)))
                 .then(LiteralArgumentBuilder.<S>literal("tab")
                         .executes(context -> toggle("tab list",
                                 !HqTiersClientConfig.tabListEnabled, value -> HqTiersClientConfig.tabListEnabled = value)))
+                .then(LiteralArgumentBuilder.<S>literal("chat")
+                        .executes(context -> toggle("chat",
+                                !HqTiersClientConfig.chatEnabled, value -> HqTiersClientConfig.chatEnabled = value)))
+                .then(LiteralArgumentBuilder.<S>literal("leaderboard")
+                        .executes(context -> openScreen(parent ->
+                                new HqTiersLeaderboardScreen(HqTiersClientState.leaderboardClient()))))
+                .then(LiteralArgumentBuilder.<S>literal("settings")
+                        .executes(context -> openScreen(HqTiersConfigScreen::create)))
                 .then(LiteralArgumentBuilder.<S>literal("ladder")
                         .then(RequiredArgumentBuilder.<S, String>argument("ladder", StringArgumentType.word()).suggests(ladders())
                                 .executes(context -> setLadder(StringArgumentType.getString(context, "ladder")))))
@@ -74,7 +90,7 @@ public final class HqTiersCommands {
             return 0;
         }
 
-        UUID uuid = client.player.getUUID();
+        UUID uuid = selfUuid(client);
         cache.invalidate(uuid);
         cache.fetch(uuid);
         feedback(Component.literal("HQTiers cache refreshed.").withStyle(ChatFormatting.GREEN));
@@ -88,24 +104,24 @@ public final class HqTiersCommands {
             return 0;
         }
 
-        return showUuid(cache, client.player.getUUID());
+        return showUuid(cache, selfUuid(client), client.player.getName().getString());
     }
 
     private static int showPlayer(HqTiersCache cache, String player) {
-        return resolvePlayer(player, (uuid, name) -> showUuid(cache, uuid));
+        return resolvePlayer(player, (uuid, name) -> showUuid(cache, uuid, name));
     }
 
-    private static int showUuid(HqTiersCache cache, UUID uuid) {
-        feedback(Component.literal("Fetching HQPvP stats...").withStyle(ChatFormatting.GRAY));
+    private static int showUuid(HqTiersCache cache, UUID uuid, String name) {
+        feedback(Component.literal("Fetching PvPHQ stats...").withStyle(ChatFormatting.GRAY));
         cache.fetchVisible(uuid).thenAccept(stats -> Minecraft.getInstance().execute(() -> {
-            if (stats == null) {
-                String message = cache.status(uuid) == HqTiersCache.Status.MISSING
-                        ? "No HQPvP ranked stats found." : "Could not load HQPvP stats. Please try again.";
+            if (stats == null || !stats.hasPlayedRanked()) {
+                String message = stats != null || cache.status(uuid) == HqTiersCache.Status.MISSING
+                        ? name + " has not played PvPHQ ranked." : "Could not load PvPHQ stats. Please try again.";
                 feedback(Component.literal(message).withStyle(ChatFormatting.YELLOW));
                 return;
             }
 
-            feedback(HqTiersFormatter.details(stats));
+            feedback(HqTiersFormatter.details(name));
             for (Component line : HqTiersFormatter.ladderDetails(stats)) {
                 feedback(line);
             }
@@ -120,17 +136,32 @@ public final class HqTiersCommands {
             return 0;
         }
 
-        return openStatsScreen(client.player.getUUID(), client.player.getName().getString());
+        return openStatsScreen(selfUuid(client), client.player.getName().getString());
     }
 
     private static int showPlayerGui(String player) {
         return resolvePlayer(player, HqTiersCommands::openStatsScreen);
     }
 
+    private static int showCard(String player) {
+        return resolvePlayer(player, (uuid, name) -> OpponentCard.show(uuid, name, PvphqKit.current()));
+    }
+
     private static int openStatsScreen(UUID uuid, String name) {
+        return openScreen(parent -> new HqTiersPlayerStatsScreen(parent, uuid.toString(), name));
+    }
+
+    // scheduled, the chat closes itself right after the command ran
+    private static int openScreen(UnaryOperator<Screen> screen) {
         Minecraft client = Minecraft.getInstance();
-        client.execute(() -> client.setScreen(new HqTiersPlayerStatsScreen(client.screen, uuid.toString(), name)));
+        client.schedule(() -> client.setScreen(screen.apply(null)));
         return 1;
+    }
+
+    /** On offline servers the player only has a made up UUID, the account has the real one. */
+    public static UUID selfUuid(Minecraft client) {
+        UUID uuid = client.player.getUUID();
+        return HqTiersCache.isRealPlayer(uuid) ? uuid : client.getUser().getProfileId();
     }
 
     private static int toggle(String label, boolean value, BooleanSetter setter) {
@@ -157,7 +188,7 @@ public final class HqTiersCommands {
 
     private static int resolvePlayer(String player, BiConsumer<UUID, String> onResolved) {
         UUID onlineUuid = resolveOnlineUuid(player);
-        if (onlineUuid != null) {
+        if (onlineUuid != null && HqTiersCache.isRealPlayer(onlineUuid)) {
             onResolved.accept(onlineUuid, player);
             return 1;
         }
@@ -200,8 +231,8 @@ public final class HqTiersCommands {
 
         String lowerName = name.toLowerCase(Locale.ROOT);
         for (PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
-            if (HqTiersMinecraftCompat.profileName(entry.getProfile()).toLowerCase(Locale.ROOT).equals(lowerName)) {
-                return HqTiersMinecraftCompat.profileId(entry.getProfile());
+            if (entry.getProfile().name().toLowerCase(Locale.ROOT).equals(lowerName)) {
+                return entry.getProfile().id();
             }
         }
 

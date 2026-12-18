@@ -1,5 +1,7 @@
 package me.micahcode.hqtiers.client.model;
 
+import java.util.Locale;
+
 public enum HqTiersRanks {
 
     // ignore this --> could be deleted
@@ -43,7 +45,7 @@ public enum HqTiersRanks {
         }
 
         try {
-            return HqTiersRanks.valueOf(raw.trim().toUpperCase());
+            return HqTiersRanks.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return null;
         }

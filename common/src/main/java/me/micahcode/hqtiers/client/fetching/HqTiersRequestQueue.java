@@ -88,10 +88,10 @@ public class HqTiersRequestQueue implements AutoCloseable {
 
     private <T> void execute(Pending<T> request) {
         T value = null;
-        Exception failure = null;
+        Throwable failure = null;
         try {
             value = request.task().call();
-        } catch (Exception exception) {
+        } catch (Throwable exception) {
             failure = exception;
             if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
         }

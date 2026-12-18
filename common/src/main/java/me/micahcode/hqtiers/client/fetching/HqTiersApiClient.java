@@ -21,6 +21,8 @@ import java.util.UUID;
 public class HqTiersApiClient {
     private static final URI BASE_URI = URI.create("https://pvphq.com/api/ranked/");
     private static final Duration TIMEOUT = Duration.ofSeconds(4);
+    // what the API sends for players without a global rank
+    private static final int NO_GLOBAL_POSITION = 99_999;
     private static final Gson GSON = new Gson();
 
     private final HttpClient httpClient;
@@ -45,7 +47,7 @@ public class HqTiersApiClient {
         if (body == null) return null;
         try {
             return parseRanked(uuid, body);
-        } catch (JsonParseException | IllegalStateException exception) {
+        } catch (RuntimeException exception) {
             throw new IOException("PvPHQ API returned invalid ranked stats", exception);
         }
     }
@@ -84,7 +86,7 @@ public class HqTiersApiClient {
         UUID playerUuid = uuid;
         String name = playerUuid.toString();
 
-        Map<String, HqTiersStats.LadderStats> ladders = readLadders(root.getAsJsonObject("data"));
+        Map<String, HqTiersStats.LadderStats> ladders = readLadders(root.get("data") instanceof JsonObject data ? data : null);
         ladders.put("GLOBAL", buildGlobal(root, ladders));
 
         return new HqTiersStats(playerUuid, name, ladders, System.currentTimeMillis());
@@ -158,7 +160,8 @@ public class HqTiersApiClient {
         int losses = ladders.values().stream().mapToInt(HqTiersStats.LadderStats::losses).sum();
         int games = ladders.values().stream().mapToInt(l -> Math.max(l.gamesPlayed(), l.wins() + l.losses())).sum();
         String globalRank = string(root, "rank");
-        int globalPosition = resolvePosition(intValue(root, "globalPosition", -1));
+        int rawPosition = intValue(root, "globalPosition", -1);
+        int globalPosition = rawPosition == NO_GLOBAL_POSITION ? 0 : resolvePosition(rawPosition);
 
         return new HqTiersStats.LadderStats(
                 "GLOBAL", 0, 0, 0, 0, wins, losses, games,
