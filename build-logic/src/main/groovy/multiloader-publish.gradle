@@ -38,7 +38,7 @@ ext.publishJar = { String loader, jar, String gameVersions = game_versions ->
             accessToken = providers.gradleProperty('modrinth_token')
             minecraftVersions.addAll(gameVersions.split(','))
             environment = CLIENT_ONLY
-            requires('scl')
+            if (!project.hasProperty('bundle_scl')) requires('scl')
             if (loader != 'NeoForge') {
                 requires('fabric-api')
                 optional('modmenu')

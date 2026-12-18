@@ -1,6 +1,6 @@
 # 6.0
 
-- Requires SoloConfigLib (SCL) 1.1, YACL is no longer needed
+- Uses SoloConfigLib (SCL) for the settings, YACL is no longer needed
 - Now also on NeoForge, with separate files for Quilt
 - New settings screen
 - Redesigned stats, rating history and compare screens

@@ -59,8 +59,10 @@ exit /b 0
 echo.
 echo === %~1
 pushd "%~1"
-call .\gradlew.bat --console=plain -q :neoforge:%task% :fabric:%task% "-Pchangelog_file=%~dp0CHANGELOG.md" %2
-set "result=%errorlevel%"
+set "result=0"
+if not "%task%"=="publishModrinth" call .\gradlew.bat --console=plain -q :neoforge:publishCurseforge :fabric:publishCurseforge "-Pchangelog_file=%~dp0CHANGELOG.md" %2 || set "result=1"
+rem SCL is bundled on modrinth until it's approved there, after that remove -Pbundle_scl
+if "%result%"=="0" if not "%task%"=="publishCurseforge" call .\gradlew.bat --console=plain -q :neoforge:publishModrinth :fabric:publishModrinth "-Pchangelog_file=%~dp0CHANGELOG.md" -Pbundle_scl %2 || set "result=1"
 popd
 exit /b %result%
 

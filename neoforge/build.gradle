@@ -25,6 +25,8 @@ neoForge {
 dependencies {
     // not bundled, players install SoloConfigLib themselves
     implementation("me.micahcode:soloconfiglib-neoforge:${soloconfiglib_version}")
+    // only for modrinth until SCL is approved there
+    if (project.hasProperty('bundle_scl')) jarJar("me.micahcode:soloconfiglib-neoforge:${soloconfiglib_version}")
 }
 
 def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
