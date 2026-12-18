@@ -9,15 +9,16 @@ publishMods {
     dryRun = !providers.gradleProperty('upload').present
     type = STABLE
     version = mod_version
-    changelog = providers.fileContents(layout.projectDirectory.file(
-            providers.gradleProperty('changelog_file').orElse("${rootDir}/CHANGELOG.md"))).asText
 }
 
 ext.publishJar = { String loader, jar, String gameVersions = game_versions ->
+    // only the newest fabric file gets the changelog, publish.bat passes it for that version
+    def text = loader == 'Fabric' && project.hasProperty('changelog_file') ? file(changelog_file).getText('UTF-8') : ''
     publishMods {
         curseforge("curseforge${loader}") {
             file = jar.flatMap { it.archiveFile }
             displayName = jar.flatMap { it.archiveFileName }
+            changelog = text
             modLoaders.add(loader)
             projectId = curseforge_id
             accessToken = providers.gradleProperty('curseforge_token')
@@ -33,6 +34,7 @@ ext.publishJar = { String loader, jar, String gameVersions = game_versions ->
         modrinth("modrinth${loader}") {
             file = jar.flatMap { it.archiveFile }
             displayName = "${mod_name} ${mod_version} ${loader}"
+            changelog = text
             modLoaders.add(loader)
             projectId = modrinth_id
             accessToken = providers.gradleProperty('modrinth_token')

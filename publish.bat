@@ -23,6 +23,7 @@ for /f "tokens=1,*" %%a in ('git worktree list --porcelain') do (
     if "%%a"=="branch" (
         set "branch=%%b"
         set "branch=!branch:refs/heads/=!"
+        echo !branch!| findstr /r "^[0-9]" >nul && set "newest=!folder!"
         echo !branch!| findstr /r "^[0-9]" >nul && if "%~3"=="" (set folders=!folders! "!folder!") else if "!branch!"=="%~3" set folders=!folders! "!folder!"
     )
 )
@@ -47,7 +48,7 @@ echo.
 type CHANGELOG.md
 echo.
 set "answer="
-set /p "answer=Upload %what% with this changelog? Type yes: "
+set /p "answer=Upload %what%? Only the newest Fabric file gets this changelog. Type yes: "
 if /i not "!answer!"=="yes" (echo Nothing was uploaded. & exit /b 1)
 
 for %%f in (%folders%) do call :run %%f -Pupload || (echo The upload stopped at %%f. All files listed as Uploaded are already online, add the missing ones by hand. & exit /b 1)
@@ -60,9 +61,11 @@ echo.
 echo === %~1
 pushd "%~1"
 set "result=0"
-if not "%task%"=="publishModrinth" call .\gradlew.bat --console=plain -q :neoforge:publishCurseforge :fabric:publishCurseforge "-Pchangelog_file=%~dp0CHANGELOG.md" %2 || set "result=1"
+set "changelog="
+if "%~1"=="%newest%" set changelog="-Pchangelog_file=%~dp0CHANGELOG.md"
+if not "%task%"=="publishModrinth" call .\gradlew.bat --console=plain -q :neoforge:publishCurseforge :fabric:publishCurseforge %changelog% %2 || set "result=1"
 rem SCL is bundled on modrinth until it's approved there, after that remove -Pbundle_scl
-if "%result%"=="0" if not "%task%"=="publishCurseforge" call .\gradlew.bat --console=plain -q :neoforge:publishModrinth :fabric:publishModrinth "-Pchangelog_file=%~dp0CHANGELOG.md" -Pbundle_scl %2 || set "result=1"
+if "%result%"=="0" if not "%task%"=="publishCurseforge" call .\gradlew.bat --console=plain -q :neoforge:publishModrinth :fabric:publishModrinth %changelog% -Pbundle_scl %2 || set "result=1"
 popd
 exit /b %result%
 
