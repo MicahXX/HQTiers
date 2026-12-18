@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Style;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -62,10 +63,10 @@ public final class HqTiersFormatter {
         return parts.surrounds(name) ? name : parts.around(name);
     }
 
-    public static Component details(HqTiersStats stats) {
+    // no colon, chat stats would take the line for a message from that player
+    public static Component details(String name) {
         return Component.literal("PvPHQ stats for ").withStyle(ChatFormatting.GRAY)
-                .append(Component.literal(stats.name()).withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(":").withStyle(ChatFormatting.GRAY));
+                .append(Component.literal(name).withStyle(ChatFormatting.WHITE));
     }
 
     public static List<Component> ladderDetails(HqTiersStats stats) {
@@ -80,15 +81,17 @@ public final class HqTiersFormatter {
     }
 
     private static Component ladderDetailLine(HqTiersStats.LadderStats ladder) {
-        return Component.literal("  ")
+        var line = Component.literal("  ")
                 .append(icon(ladder.ladder()))
                 .append(Component.literal(" "))
                 .append(Component.literal(displayName(ladder.ladder())).withStyle(ChatFormatting.AQUA))
                 .append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(ladder.tierLabel()).withColor(ladder.tierColorInt()))
-                .append(Component.literal(" | ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(ladder.progressText(true)).setStyle(Style.EMPTY.withColor(ladder.tierColorInt())))
-                .append(Component.literal(" | ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(ladder.tierLabel()).withColor(ladder.tierColorInt()));
+        if (!ladder.ladder().equals("GLOBAL")) {
+            line.append(Component.literal(" | ").withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(ladder.progressText(true)).setStyle(Style.EMPTY.withColor(ladder.tierColorInt())));
+        }
+        return line.append(Component.literal(" | ").withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(ladder.wins() + "W/" + ladder.losses() + "L").withStyle(ChatFormatting.WHITE))
                 .append(positionDetails(ladder));
     }
@@ -107,9 +110,9 @@ public final class HqTiersFormatter {
             return ladder.tierLabel();
         }
 
-        String tag = ladder.tierLabel();
+        String tag = ladder.tierLabel().strip();
         if (tag.matches("(?i)[LMH]T[1-5]")) {
-            return tag.toUpperCase();
+            return tag.toUpperCase(Locale.ROOT);
         }
 
         String[] words = tag.split("\\s+");
@@ -117,11 +120,11 @@ public final class HqTiersFormatter {
             return tag;
         }
 
-        return words[0].substring(0, 1).toUpperCase() + shortDivision(words[1]);
+        return words[0].substring(0, 1).toUpperCase(Locale.ROOT) + shortDivision(words[1]);
     }
 
     private static String shortDivision(String division) {
-        return switch (division.toUpperCase()) {
+        return switch (division.toUpperCase(Locale.ROOT)) {
             case "I" -> "1";
             case "II" -> "2";
             case "III" -> "3";

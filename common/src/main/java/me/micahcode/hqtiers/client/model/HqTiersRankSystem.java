@@ -2,6 +2,8 @@ package me.micahcode.hqtiers.client.model;
 
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 
+import java.util.Locale;
+
 public final class HqTiersRankSystem {
     public static final String RATING_LABEL = "TR";
 
@@ -18,7 +20,7 @@ public final class HqTiersRankSystem {
         HqTiersRanks exact = HqTiersRanks.fromString(rank);
         if (exact != null) return exact;
         String compact = rank.trim()
-                .toUpperCase()
+                .toUpperCase(Locale.ROOT)
                 .replace('-', '_')
                 .replace(' ', '_')
                 .replace("LOW_TIER_", "LT")

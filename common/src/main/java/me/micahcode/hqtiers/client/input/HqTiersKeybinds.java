@@ -70,7 +70,7 @@ public final class HqTiersKeybinds {
             if (client.player != null) {
                 client.setScreen(new HqTiersPlayerStatsScreen(
                         null,
-                        client.player.getUUID().toString(),
+                        HqTiersCommands.selfUuid(client).toString(),
                         client.player.getName().getString()
                 ));
             }

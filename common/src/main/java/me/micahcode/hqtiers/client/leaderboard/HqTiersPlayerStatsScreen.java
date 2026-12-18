@@ -3,6 +3,7 @@ package me.micahcode.hqtiers.client.leaderboard;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import me.micahcode.hqtiers.client.fetching.HqTiersCache;
 import me.micahcode.hqtiers.client.model.HqTiersStats;
+import me.micahcode.soloconfiglib.api.gui.Rect;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,7 +21,6 @@ import net.minecraft.network.chat.Component;
 public final class HqTiersPlayerStatsScreen extends Screen {
     private static final DateTimeFormatter HOVER_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm");
 
-    private static final int BG_BASE = 0xF0100C05;
     private static final int BG_PANEL = 0xCC1A1408;
     private static final int BG_HEADER = 0xDD2A1E0C;
     private static final int BG_ROW_ALT = 0x18FFF4CC;
@@ -37,12 +38,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     private static final int TEXT_WHITE = 0xFFFFF8E8;
 
     private static final int AXIS_LINE = 0x33FFE7A3;
-    private static final int MIN_PANEL_WIDTH = 260;
-    private static final int MAX_PANEL_WIDTH = 540;
-    private static final int SIDE_MARGIN = 16;
     private static final int COMPACT_WIDTH = 360;
 
     private static final int FOOTER_HEIGHT = 26;
+    private static final int TILE_GAP = 3;
     private static final int COLUMN_HEADER_HEIGHT = 16;
     private static final int MIN_ROW_HEIGHT = 11;
 
@@ -51,7 +50,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     private final String fallbackName;
     private HqTiersStats displayedStats;
 
+    private record Tile(String label, Component value, int color) {}
+
     private int tablePage;
+    private boolean paged;
     private List<HqTiersStats.LadderStats> visibleLadders = List.of();
     private String selectedLadder;
     private HistoryRange historyRange = HistoryRange.MONTH;
@@ -90,8 +92,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     }
 
     private int panelWidth() {
-        int target = Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, (int) (width * 0.72)));
-        return Math.min(target, Math.max(1, width - SIDE_MARGIN * 2));
+        return ScreenStyle.panelWidth(width);
     }
 
     private boolean compact() {
@@ -107,14 +108,11 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     }
 
     private int headerTop() {
-        return 8;
+        return ScreenStyle.HEADER_TOP;
     }
 
     private int headerBottom() {
-        if (selectedLadder == null && displayedStats != null && displayedStats.ladders().containsKey("GLOBAL")) {
-            return headerTop() + 60;
-        }
-        return compact() ? 46 : 56;
+        return ScreenStyle.HEADER_BOTTOM;
     }
 
     private int tableTop() {
@@ -135,8 +133,12 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         clearWidgets();
 
         int backWidth = compact() ? 56 : 78;
-        addRenderableWidget(Button.builder(Component.literal("Back"), btn -> onClose())
-                .bounds(panelRight() - backWidth - 4, height - FOOTER_HEIGHT + 4, backWidth, 18).build());
+        addRenderableWidget(LeaderboardButton.create("Back", panelRight() - backWidth - 4, height - FOOTER_HEIGHT + 4,
+                backWidth, 18, false, this::onClose));
+        if (selectedLadder == null) {
+            addRenderableWidget(LeaderboardButton.create("Compare", panelRight() - 2 * backWidth - 7, height - FOOTER_HEIGHT + 4,
+                    backWidth, 18, false, this::openComparison));
+        }
 
         HqTiersClientState.cache().fetchVisible(uuid);
         displayedStats = HqTiersClientState.cache().get(uuid).orElse(null);
@@ -144,10 +146,11 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         if (selectedLadder != null) addRangeButtons(backWidth);
         if (selectedLadder != null && historyFailed && displayedStats != null) {
-            addRenderableWidget(Button.builder(Component.literal("Retry history"), button -> {
+            addRenderableWidget(LeaderboardButton.create("Retry history", width / 2 - 42, (tableTop() + tableBottom()) / 2 + 14,
+                    84, 18, false, () -> {
                 loadHistory();
                 init();
-            }).bounds(width / 2 - 42, (tableTop() + tableBottom()) / 2 + 14, 84, 18).build());
+            }));
         }
         if (selectedLadder != null && historyPoints == null && !historyRequested) {
             loadHistory();
@@ -192,13 +195,12 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             int x = left + available * i / (ranges.length + 1);
             int right = range == HistoryRange.ALL_TIME ? left + available
                     : left + available * (i + 1) / (ranges.length + 1);
-            Button button = Button.builder(Component.literal(range.label), b -> {
+            addRenderableWidget(LeaderboardButton.create(range.label, x, height - FOOTER_HEIGHT + 4, right - x - 1, 18,
+                    range == historyRange, () -> {
                 historyRange = range;
                 loadHistory();
                 init();
-            }).bounds(x, height - FOOTER_HEIGHT + 4, right - x - 1, 18).build();
-            button.active = range != historyRange;
-            addRenderableWidget(button);
+            }));
         }
     }
 
@@ -210,9 +212,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         int pageSize = Math.ceilDiv(ladders.size(), lastPage + 1);
         int first = tablePage * pageSize;
         visibleLadders = ladders.subList(first, Math.min(ladders.size(), first + pageSize));
-        if (lastPage > 0) {
+        paged = lastPage > 0;
+        if (paged) {
             addPageButton("<", panelLeft() + 4, -1, tablePage > 0);
-            addPageButton(">", panelRight() - 24, 1, tablePage < lastPage);
+            addPageButton(">", panelLeft() + 27, 1, tablePage < lastPage);
         }
         for (int i = 0; i < visibleLadders.size(); i++) {
             String id = visibleLadders.get(i).ladder();
@@ -224,13 +227,18 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     }
 
     private void addPageButton(String label, int x, int step, boolean enabled) {
-        Button button = Button.builder(Component.literal(label), b -> {
+        Button button = LeaderboardButton.create(label, x, height - FOOTER_HEIGHT + 4, 20, 18, false, () -> {
             tablePage += step;
             tableShownAt = LoadingVisuals.now();
             init();
-        }).bounds(x, headerTop() + 6, 20, 16).build();
+        });
         button.active = enabled;
         addRenderableWidget(button);
+    }
+
+    private void openComparison() {
+        boolean self = fallbackName.equalsIgnoreCase(minecraft.getUser().getName());
+        minecraft.setScreen(new PlayerComparisonScreen(this, minecraft.getUser().getName(), self ? "" : fallbackName));
     }
 
     private void openLadder(String id) {
@@ -251,9 +259,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         int ht = headerTop(), hb = headerBottom();
         int tt = tableTop(), tb = tableBottom();
 
-        ctx.fill(0, 0, width, height, BG_BASE);
-        ctx.fill(0, 0, width / 4, height, 0x08FFFFFF);
-
+        ScreenStyle.background(ctx, width, height);
         ctx.fillGradient(pl - 3, ht - 2, pr + 3, tb + 3, 0x552A1E0C, 0x00000000);
 
         ctx.fill(pl, tt, pr, height, BG_PANEL);
@@ -262,16 +268,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         ctx.fill(pl, tt, pl + 1, height, BORDER);
         ctx.fill(pr - 1, tt, pr, height, BORDER);
 
-        ctx.fillGradient(pl, ht, pr, hb, 0xEE33260F, BG_HEADER);
-        ctx.fill(pl, hb - 1, pr, hb, ACCENT_DIM);
-        ctx.fill(pl, ht, pr, ht + 1, ACCENT_GOLD);
-
-        ctx.drawCenteredString(font, "HQTIERS  STATS", width / 2, ht + 6, TEXT_TITLE);
-        ctx.drawCenteredString(font, trim(fallbackName, compact() ? 20 : 40), width / 2, ht + (compact() ? 17 : 20), TEXT_WHITE);
-
         super.render(ctx, mx, my, delta);
 
         var statsOpt = HqTiersClientState.cache().get(uuid);
+        renderHeader(ctx, statsOpt.orElse(null), pl, pr, ht);
         if (statsOpt.isEmpty()) {
             HqTiersCache.Status status = HqTiersClientState.cache().status(uuid);
             String msg = switch (status) {
@@ -295,11 +295,6 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         if (selectedLadder != null) {
             renderGraph(ctx, playerStats, pl, pr, tt, tb, mx, my);
         } else {
-            if (displayedStats != null) {
-                var global = displayedStats.ladders().get("GLOBAL");
-                if (global != null) renderGlobalStandings(ctx, global, pl, pr, hb,
-                        LoadingVisuals.ease(LoadingVisuals.now() - tableShownAt, 180));
-            }
             renderTable(ctx, playerStats, pl, pr, tt, tb, mx, my);
         }
     }
@@ -326,27 +321,80 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         }
     }
 
-    private void renderGlobalStandings(GuiGraphics ctx, HqTiersStats.LadderStats global,
-                                       int left, int right, int bottom, float alpha) {
-        int width = right - left;
-        int top = bottom - 28 + Math.round((1f - alpha) * 2);
-        int rankX = left + 10;
-        int recordX = left + width * 43 / 100;
-        int rateX = left + width * 76 / 100;
-        ctx.fill(left, top, right, bottom - 1, LoadingVisuals.fade(BG_PANEL, alpha));
-        ctx.fill(left, top, left + 2, bottom - 1, LoadingVisuals.fade(ACCENT_GOLD, alpha));
-        ctx.fill(recordX - 6, top + 4, recordX - 5, bottom - 5, LoadingVisuals.fade(BORDER, alpha));
-        ctx.fill(rateX - 6, top + 4, rateX - 5, bottom - 5, LoadingVisuals.fade(BORDER, alpha));
+    private void renderHeader(GuiGraphics ctx, HqTiersStats stats, int left, int right, int top) {
+        var draw = ScreenStyle.draw(ctx);
+        ScreenStyle.header(ctx, left, right);
+        LeaderboardHeads.draw(ctx, uuid.toString(), left + 8, top + 8, ScreenStyle.FACE);
+        int nameX = left + 40;
 
-        String rank = global.hasPosition() ? "#" + global.position() : "Unranked";
-        String record = global.wins() + "W / " + global.losses() + "L";
-        ctx.drawString(font, "Global standings", rankX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha));
-        ctx.drawString(font, HqTiersFormatter.icon("GLOBAL"), rankX, top + 15, LoadingVisuals.fade(TEXT_WHITE, alpha));
-        ctx.drawString(font, rank, rankX + 13, top + 15, LoadingVisuals.fade(TEXT_TITLE, alpha));
-        ctx.drawString(font, "Record", recordX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha));
-        ctx.drawString(font, font.plainSubstrByWidth(record, rateX - recordX - 9), recordX, top + 15, LoadingVisuals.fade(TEXT_WHITE, alpha));
-        ctx.drawString(font, "Win rate", rateX, top + 3, LoadingVisuals.fade(TEXT_HEADER, alpha));
-        ctx.drawString(font, winRate(global), rateX, top + 15, LoadingVisuals.fade(wlColor(global.wins(), global.losses()), alpha));
+        var tiles = stats == null ? new ArrayList<Tile>() : selectedLadder == null ? globalTiles(stats) : ladderTiles(stats);
+        int tilesX = right - 6 - tilesWidth(tiles);
+        // the last one matters least
+        while (tiles.size() > 1 && tilesX - nameX - 6 < font.width(fallbackName)) {
+            tiles.removeLast();
+            tilesX = right - 6 - tilesWidth(tiles);
+        }
+        int textWidth = tilesX - nameX - 6;
+        draw.text(Component.literal(fallbackName), nameX, top + 11, textWidth, TEXT_WHITE, true);
+        draw.text(subtitle(stats), nameX, top + 23, textWidth, TEXT_WHITE, true);
+
+        for (Tile tile : tiles) {
+            var box = new Rect(tilesX, top + 6, tileWidth(tile), 28);
+            draw.well(box);
+            draw.text(tile.label(), box.x() + 6, box.y() + 5, 0xFFB5A98E, true);
+            draw.text(tile.value(), box.x() + 6, box.y() + 16, tile.color(), true);
+            tilesX = box.right() + TILE_GAP;
+        }
+    }
+
+    private int tileWidth(Tile tile) {
+        return Math.max(font.width(tile.label()), font.width(tile.value())) + 12;
+    }
+
+    private int tilesWidth(List<Tile> tiles) {
+        return tiles.stream().mapToInt(this::tileWidth).sum() + Math.max(0, tiles.size() - 1) * TILE_GAP;
+    }
+
+    private Component subtitle(HqTiersStats stats) {
+        if (selectedLadder != null) {
+            return Component.empty().append(HqTiersFormatter.icon(selectedLadder))
+                    .append(Component.literal(" " + HqTiersFormatter.displayName(selectedLadder) + " history").withColor(0xFFE7A3));
+        }
+        var best = stats == null ? null : stats.bestLadder().orElse(null);
+        if (best == null) return Component.literal(stats == null ? "" : "Unranked").withColor(0x8F7A42);
+        return Component.empty().append(HqTiersFormatter.icon(best.ladder()))
+                .append(Component.literal(" " + best.tierLabel()).withColor(best.tierColorInt()))
+                .append(Component.literal(" " + HqTiersFormatter.displayName(best.ladder())).withColor(0xB5A98E));
+    }
+
+    private static List<Tile> globalTiles(HqTiersStats stats) {
+        var tiles = new ArrayList<Tile>();
+        var global = stats.ladders().get("GLOBAL");
+        if (global == null) return tiles;
+        tiles.add(new Tile("Global", Component.empty().append(HqTiersFormatter.icon("GLOBAL"))
+                .append(Component.literal(global.hasPosition() ? " #" + global.position() : " Unranked").withColor(0xFFD86B)), TEXT_WHITE));
+        tiles.add(new Tile("Record", record(global), TEXT_WHITE));
+        tiles.add(new Tile("Win rate", Component.literal(winRate(global)), wlColor(global.wins(), global.losses())));
+        return tiles;
+    }
+
+    private List<Tile> ladderTiles(HqTiersStats stats) {
+        var tiles = new ArrayList<Tile>();
+        var ladder = stats.ladders().get(selectedLadder.toUpperCase(java.util.Locale.ROOT));
+        if (ladder == null) return tiles;
+        String label = ladder.tierLabel();
+        boolean unranked = label.isEmpty() || label.equalsIgnoreCase("Unranked");
+        tiles.add(new Tile("Tier", Component.literal(unranked ? "Unranked" : label + "  " + ladder.progressText(true)),
+                unranked ? TEXT_DIM : 0xFF000000 | ladder.tierColorInt()));
+        if (ladder.hasPosition()) tiles.add(new Tile("Rank", Component.literal("#" + ladder.position()), 0xFFFFD700));
+        tiles.add(new Tile("Record", record(ladder), TEXT_WHITE));
+        tiles.add(new Tile("Win rate", Component.literal(winRate(ladder)), wlColor(ladder.wins(), ladder.losses())));
+        return tiles;
+    }
+
+    private static Component record(HqTiersStats.LadderStats ladder) {
+        return Component.literal(ladder.wins() + "W ").withColor(0x4ADE80)
+                .append(Component.literal(ladder.losses() + "L").withColor(0xF87171));
     }
 
     private void renderTable(GuiGraphics ctx, HqTiersStats stats,
@@ -361,7 +409,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         ctx.fill(pl + 2, hy, pr - 2, hy + COLUMN_HEADER_HEIGHT - 2, BG_HEADER);
         ctx.fill(pl + 2, hy + COLUMN_HEADER_HEIGHT - 2, pr - 2, hy + COLUMN_HEADER_HEIGHT - 1, ACCENT_DIM);
 
-        ctx.drawString(font, "LADDER", pl + col(pw, 0, compact), hy + 4, TEXT_HEADER);
+        ctx.drawString(font, "GAMEMODE", pl + col(pw, 0, compact), hy + 4, TEXT_HEADER);
         ctx.drawString(font, "TIER", pl + col(pw, 1, compact), hy + 4, TEXT_HEADER);
         ctx.drawString(font, "TR", pl + col(pw, 2, compact), hy + 4, TEXT_HEADER);
         ctx.drawString(font, "RANK", pl + col(pw, 3, compact), hy + 4, TEXT_HEADER);
@@ -396,6 +444,10 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             if (i % 2 == 0) ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(BG_ROW_ALT, r));
             if (hoverMix[i] > 0f) ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(BG_ROW_HOVER, hoverMix[i] * r));
 
+            if (hoverMix[i] > 0f) {
+                ScreenStyle.draw(ctx).chevronRight(pr - 9, (y + bottom) / 2 - 3, LoadingVisuals.fade(ACCENT_GOLD, hoverMix[i] * r));
+            }
+
             if (isBest) {
                 ctx.fill(pl + 2, y, pr - 2, bottom, LoadingVisuals.fade(0x25FFD86B, pulse * r));
                 ctx.fill(pl + 2, y, pl + 4, bottom, LoadingVisuals.fade(ACCENT_GOLD, r));
@@ -409,7 +461,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             int trX = pl + col(pw, 2, compact) + shift;
             String name = HqTiersFormatter.displayName(l.ladder());
             ctx.drawString(font, HqTiersFormatter.icon(l.ladder()), nameX, textY, LoadingVisuals.fade(TEXT_WHITE, r));
-            ctx.drawString(font, font.plainSubstrByWidth(name, tierX - nameX - 15), nameX + 12, textY,
+            ctx.drawString(font, font.plainSubstrByWidth(name, tierX - nameX - 17), nameX + 14, textY,
                     LoadingVisuals.fade(hoverMix[i] > 0.5f ? TEXT_TITLE : TEXT_WHITE, r));
             int color = unranked ? TEXT_DIM : 0xFF000000 | l.tierColorInt();
             String tier = font.plainSubstrByWidth(unranked ? "Unranked" : rawTierLabel, trX - tierX - 6);
@@ -434,8 +486,9 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             }
         }
 
-        String hint = compact ? "Select a ladder for history" : "Select a ladder to view its rating history";
-        ctx.drawString(font, font.plainSubstrByWidth(hint, pw - (compact ? 56 : 78) - 18), pl + 8, tb + 9, TEXT_HEADER);
+        if (paged) return;
+        String hint = compact ? "Click a gamemode" : "Click a gamemode to see its rating history";
+        ctx.drawString(font, font.plainSubstrByWidth(hint, pw - 2 * (compact ? 56 : 78) - 22), pl + 8, tb + 9, TEXT_DIM);
     }
 
     private static int col(int pw, int col, boolean compact) {
@@ -461,30 +514,12 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                              int pl, int pr, int tt, int tb, int mx, int my) {
         boolean compact = compact();
         HqTiersStats.LadderStats ladder = stats.ladders().get(
-                selectedLadder.toUpperCase()
+                selectedLadder.toUpperCase(java.util.Locale.ROOT)
         );
-
-        ctx.drawCenteredString(font,
-                trim(HqTiersFormatter.displayName(selectedLadder), compact ? 12 : 30) + "  ·  Rating History",
-                width / 2, tt + 5, TEXT_HEADER);
-
-        if (ladder != null) {
-            String rawTierLabel = ladder.tierLabel();
-            boolean unranked = rawTierLabel.isEmpty() || rawTierLabel.equalsIgnoreCase("Unranked");
-            String tierText = unranked ? "Unranked" : rawTierLabel;
-            int tierCol = unranked ? TEXT_DIM : (0xFF000000 | ladder.tierColorInt());
-
-            String current = "Current: " + tierText
-                    + "   " + (unranked ? "—" : ladder.progressText(true))
-                    + "   " + ladder.wins() + "W / " + ladder.losses() + "L"
-                    + (ladder.hasPosition() ? "   #" + ladder.position() : "")
-                    + (!compact && ladder.peakRating() > 0 ? "   Best " + ladder.peakRating() : "");
-            ctx.drawCenteredString(font, font.plainSubstrByWidth(current, pr - pl - 8), width / 2, tt + 17, tierCol);
-        }
 
         int gl = pl + (compact ? 34 : 44);
         int gr = pr - (compact ? 10 : 14);
-        int gt = tt + 44;
+        int gt = tt + 22;
         int gbt = tb - 18;
         int gw = gr - gl;
         int gh = gbt - gt;
@@ -495,7 +530,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         if (historyLoading) {
             for (int i = 0; i < 4; i++) {
-                LoadingVisuals.shimmer(ctx, gl + 4 + (gw - 8) * i / 4, tt + 30, gl + (gw - 8) * (i + 1) / 4 - 6, tt + 37,
+                LoadingVisuals.shimmer(ctx, gl + 4 + (gw - 8) * i / 4, tt + 8, gl + (gw - 8) * (i + 1) / 4 - 6, tt + 15,
                         0x22FFE7A3, i * 90L);
             }
             int wave = (int) (LoadingVisuals.now() / 12 % Math.max(1, gw));
@@ -521,7 +556,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             maxRating = historyPoints.stream().mapToInt(RatingHistoryClient.Point::elo).max().orElse(1);
             summary = RangeSummary.of(historyPoints);
         }
-        renderRangeSummary(ctx, summary, gl, gr, tt + 30, compact,
+        renderRangeSummary(ctx, summary, gl, gr, tt + 8, compact,
                 LoadingVisuals.ease(LoadingVisuals.now() - plotShownAt - 100, 200));
         int n = plot.indices().length;
         int minElo = minRating;
@@ -782,10 +817,6 @@ public final class HqTiersPlayerStatsScreen extends Screen {
         if (r >= 0.55) return 0xFF4ADE80;
         if (r >= 0.45) return 0xFFB0B8CC;
         return 0xFFF87171;
-    }
-
-    private static String trim(String value, int max) {
-        return value.length() <= max ? value : value.substring(0, Math.max(1, max - 1)) + "…";
     }
 
     @Override

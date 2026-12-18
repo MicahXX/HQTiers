@@ -1,14 +1,10 @@
 package me.micahcode.hqtiers.client.chat;
 
-import me.micahcode.hqtiers.client.HqTiersMinecraftCompat;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import me.micahcode.hqtiers.client.nametag.NametagParts;
-import com.mojang.authlib.GameProfile;
-import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -30,15 +26,9 @@ public final class ChatMessageDecorator {
 
     private ChatMessageDecorator() {}
 
-    public static Component decorate(Component message, Collection<GameProfile> profiles,
+    public static Component decorate(Component message, Map<String, UUID> players,
                                      Function<UUID, Optional<HqTiersStats>> statsFor) {
         if (!HqTiersClientConfig.chatEnabled) return message;
-        Map<String, UUID> players = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (GameProfile profile : profiles) {
-            String name = HqTiersMinecraftCompat.profileName(profile);
-            UUID uuid = HqTiersMinecraftCompat.profileId(profile);
-            if (name != null && uuid != null) players.put(name, uuid);
-        }
         UUID sender = findSender(message, players);
         if (sender == null) return message;
         var stats = statsFor.apply(sender);

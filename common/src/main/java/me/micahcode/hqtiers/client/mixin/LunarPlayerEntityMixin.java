@@ -33,6 +33,7 @@ public class LunarPlayerEntityMixin {
             if (!HqTiersClientConfig.nametagEnabled || HqTiersClientConfig.statPosition != StatPosition.INLINE) return;
 
             Player player = (Player) (Object) this;
+            if (!player.level().isClientSide()) return;
 
             if (hasTextDisplayPassenger(player)) return;
 

@@ -17,6 +17,8 @@ A client-side mod for Fabric, Quilt and NeoForge that brings [PvPHQ](https://pvp
 - Search by name and click a player to open their profile
 - View ladder stats, wins/losses, win rate, leaderboard positions and rating history
 - You can also look up players with **/hqtiers stats <ign>**
+- An optional **opponent card** when a duel starts on PvPHQ: their tier, record and your results against them. Turn it on in the settings, or see any player's card with **/hqtiers card <ign>**
+- **/hqtiers leaderboard** and **/hqtiers settings** open those screens right from chat
 
 ## Keybinds
 

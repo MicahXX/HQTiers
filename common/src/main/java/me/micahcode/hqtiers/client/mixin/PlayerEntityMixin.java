@@ -26,7 +26,8 @@ public class PlayerEntityMixin {
             if (!HqTiersClientConfig.nametagEnabled || HqTiersClientConfig.statPosition != StatPosition.INLINE) return original;
 
             Player player = (Player) (Object) this;
-
+            // in singleplayer the server's players come through here too
+            if (!player.level().isClientSide()) return original;
             if (Platform.INSTANCE.isModLoaded(LUNAR_MOD_ID)) return original;
 
             if (hasTextDisplayPassenger(player)) return original;

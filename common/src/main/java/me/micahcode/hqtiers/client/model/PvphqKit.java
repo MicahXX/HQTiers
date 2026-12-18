@@ -32,7 +32,7 @@ public final class PvphqKit {
         var player = client.player;
         var previous = displayed;
         var activeConnection = client.getConnection();
-        boolean enabled = HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.CURRENT_KIT
+        boolean enabled = (HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.CURRENT_KIT || HqTiersClientConfig.opponentCard)
                 && activeConnection != null && server != null && isPvphq(server.ip);
         if (!enabled || connection != activeConnection) {
             tracker.observe(null);
