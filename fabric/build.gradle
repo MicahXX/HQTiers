@@ -36,6 +36,8 @@ dependencies {
     }
     // not bundled, players install SoloConfigLib themselves
     implementation("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
+    // only for modrinth until SCL is approved there
+    if (project.hasProperty('bundle_scl')) include("me.micahcode:soloconfiglib-fabric:${soloconfiglib_version}")
     // only for testing the Mod Menu button, otherwise its newer fabric api wins over the quilt one
     localRuntime("com.terraformersmc:modmenu:${modMenu}") {
         if (quilt) exclude group: 'net.fabricmc.fabric-api'
