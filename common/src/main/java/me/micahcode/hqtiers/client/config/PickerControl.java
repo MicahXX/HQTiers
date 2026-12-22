@@ -1,5 +1,6 @@
 package me.micahcode.hqtiers.client.config;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import me.micahcode.soloconfiglib.api.gui.Anim;
 import me.micahcode.soloconfiglib.api.gui.Control;
 import me.micahcode.soloconfiglib.api.gui.ControlContext;
@@ -44,7 +45,7 @@ final class PickerControl extends Control {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        return activate();
+        return event.button() == InputConstants.MOUSE_BUTTON_LEFT && activate();
     }
 
     @Override

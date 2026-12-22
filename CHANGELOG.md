@@ -1,2 +1,5 @@
-- New command: /hqtiers today, shows the TR and record of the day for you or another player
-- Fixed the settings not reacting to clicks on 26.3 and 26.4
+- Fixed not being able to type in the settings on 26.3 and 26.4 (needs SCL 1.1.2)
+- Fixed "Searching..." staying on the leaderboard after opening a player
+- Fixed the compare screen loading forever after swapping players too early
+- Fixed the TR message not showing after a duel when PvPHQ was slow at the start
+- Custom icon packs no longer show as made for an older version on 26.4

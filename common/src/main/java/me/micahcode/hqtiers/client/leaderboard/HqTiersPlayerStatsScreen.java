@@ -252,7 +252,8 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     }
 
     private void openComparison() {
-        boolean self = fallbackName.equalsIgnoreCase(minecraft.getUser().getName());
+        // opened with a UUID there's no name to compare
+        boolean self = fallbackName.length() > 16 || fallbackName.equalsIgnoreCase(minecraft.getUser().getName());
         minecraft.setScreen(new PlayerComparisonScreen(this, minecraft.getUser().getName(), self ? "" : fallbackName));
     }
 
@@ -286,16 +287,17 @@ public final class HqTiersPlayerStatsScreen extends Screen {
 
         super.render(ctx, mx, my, delta);
 
-        var statsOpt = HqTiersClientState.cache().get(uuid);
-        renderHeader(ctx, statsOpt.orElse(null), pl, pr, ht);
-        if (statsOpt.isEmpty()) {
+        // the rows are made for these, newer ones come with the next tick
+        HqTiersStats playerStats = displayedStats;
+        renderHeader(ctx, playerStats, pl, pr, ht);
+        if (playerStats == null) {
             HqTiersCache.Status status = HqTiersClientState.cache().status(uuid);
             String msg = switch (status) {
                 case MISSING -> "No ranked stats found for this player.";
                 case FAILED -> "Could not load stats. Retrying…";
-                default -> "Loading…";
+                default -> "";
             };
-            if (status == HqTiersCache.Status.LOADING) {
+            if (msg.isEmpty()) {
                 if (selectedLadder == null) renderTableSkeleton(ctx, pl, pr, tt, tb);
                 LoadingVisuals.panel(ctx, font, "Loading stats", width / 2, (tt + tb) / 2);
                 return;
@@ -305,7 +307,6 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             return;
         }
 
-        HqTiersStats playerStats = statsOpt.get();
         if (tableShownAt == 0) tableShownAt = LoadingVisuals.now();
 
         if (selectedLadder != null) {

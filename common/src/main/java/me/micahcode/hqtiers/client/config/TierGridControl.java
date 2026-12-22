@@ -79,8 +79,10 @@ final class TierGridControl extends Control {
             Rect cell = cell(i);
             if (!cell.contains(event.x(), event.y())) continue;
             var rank = RANKS.get(i);
+            boolean restore = event.button() == InputConstants.MOUSE_BUTTON_RIGHT;
+            if (!restore && event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
             Sounds.click();
-            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (restore) {
                 context.batch(() -> colors.editColor(rank, HqTiersRankSystem.tierColor(rank)));
             } else {
                 context.pickColor(cell, Component.literal(rank.name()), 0xFF000000 | colors.previewRgb(rank), false, List.of(),
