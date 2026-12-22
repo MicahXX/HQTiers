@@ -608,7 +608,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
         int top = tableTop();
         int bottom = height - 28;
         int rowHeight = rowHeight();
-        if (mouseX < panelLeft || mouseX > panelRight || mouseY < top || mouseY > bottom) {
+        if (mouseX < panelLeft || mouseX > panelRight || mouseY < top || mouseY >= bottom) {
             return null;
         }
 
@@ -732,7 +732,6 @@ public final class HqTiersLeaderboardScreen extends Screen {
             }
         }
 
-        searchStatus = "Searching...";
         try {
             UUID uuid = parseUuid(query);
             minecraft.gui.setScreen(new HqTiersPlayerStatsScreen(this, uuid.toString(), query, ladder));
@@ -740,11 +739,13 @@ public final class HqTiersLeaderboardScreen extends Screen {
         } catch (IllegalArgumentException ignored) {
         }
 
+        searchStatus = "Searching...";
         HqTiersClientState.profileResolver().resolve(query).thenAccept(result -> {
             if (minecraft == null) return;
             minecraft.execute(() -> {
                 if (minecraft.gui.screen() != this || !query.equals(searchText())) return;
                 if (result.status() == MojangProfileResolver.Status.FOUND) {
+                    searchStatus = "";
                     minecraft.gui.setScreen(new HqTiersPlayerStatsScreen(this, result.profile().uuid().toString(), result.profile().name(), ladder));
                 } else if (result.status() == MojangProfileResolver.Status.NOT_FOUND) {
                     searchStatus = "Player not found.";
