@@ -132,7 +132,8 @@ final class PlayerComparisonScreen extends Screen {
         clearWidgets();
         init();
         for (Column column : List.of(first, second)) {
-            if (column.stats == null && !column.status.isEmpty() && valid(column.name)) lookup(column);
+            // a lookup still running for the old side was just cancelled
+            if ((column.loading() || column.stats == null && !column.status.isEmpty()) && valid(column.name)) lookup(column);
         }
     }
 
