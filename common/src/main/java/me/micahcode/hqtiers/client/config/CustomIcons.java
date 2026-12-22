@@ -61,8 +61,9 @@ final class CustomIcons {
         }
         Path metadata = pack.resolve("pack.mcmeta");
         String format = "{\"pack\":{\"description\":\"HQTiers custom gamemode icons\",\"min_format\":75,\"max_format\":%s}}";
-        if (Files.notExists(metadata) || Files.readString(metadata).equals(format.formatted("75"))) {
-            Files.writeString(metadata, format.formatted("[97,1]"));
+        String current = Files.exists(metadata) ? Files.readString(metadata) : null;
+        if (current == null || current.equals(format.formatted("75")) || current.equals(format.formatted("[97,1]"))) {
+            Files.writeString(metadata, format.formatted("999"));
         }
         return icons;
     }

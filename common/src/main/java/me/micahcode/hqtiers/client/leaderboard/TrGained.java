@@ -40,7 +40,8 @@ public final class TrGained {
         arena = client.level;
         if (kit == null) return;
         self = HqTiersCommands.selfUuid(client);
-        lastMatch = history().recent(self, kit.name(), true).thenApply(TrGained::newest);
+        long started = System.currentTimeMillis();
+        lastMatch = history().recent(self, kit.name(), true).thenApply(TrGained::newest).exceptionally(error -> started);
     }
 
     /** Today's change per gamemode, without the ones you didn't play. */
