@@ -19,6 +19,7 @@ import java.util.function.UnaryOperator;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -246,9 +247,9 @@ public final class HqTiersCommands {
     }
 
     private static int resolvePlayer(String player, BiConsumer<UUID, String> onResolved) {
-        UUID onlineUuid = resolveOnlineUuid(player);
-        if (onlineUuid != null && HqTiersCache.isRealPlayer(onlineUuid)) {
-            onResolved.accept(onlineUuid, player);
+        var online = onlineProfile(player);
+        if (online != null && HqTiersCache.isRealPlayer(online.id())) {
+            onResolved.accept(online.id(), online.name());
             return 1;
         }
 
@@ -282,7 +283,7 @@ public final class HqTiersCommands {
         return 1;
     }
 
-    private static UUID resolveOnlineUuid(String name) {
+    private static GameProfile onlineProfile(String name) {
         Minecraft client = Minecraft.getInstance();
         if (client.getConnection() == null) {
             return null;
@@ -291,7 +292,7 @@ public final class HqTiersCommands {
         String lowerName = name.toLowerCase(Locale.ROOT);
         for (PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
             if (entry.getProfile().name().toLowerCase(Locale.ROOT).equals(lowerName)) {
-                return entry.getProfile().id();
+                return entry.getProfile();
             }
         }
 
