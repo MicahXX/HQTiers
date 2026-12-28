@@ -32,8 +32,6 @@ public final class HqTiersKeybinds {
         return List.of(leaderboard, cycleForward, cycleBack, viewStats, tablist, nametag, chat, refreshTiers);
     }
 
-    // change default keybinds here if you want (the L keybind is kinda
-    // bad for some use cases as it disables the advancements screen)
     public static void create() {
         if (leaderboard != null) return;
         leaderboard = HqTiersMinecraftCompat.keyBinding("key.hqtiers.open_leaderboard", InputConstants.KEY_L);
@@ -121,7 +119,7 @@ public final class HqTiersKeybinds {
         if (idx < 0) idx = direction > 0 ? -1 : 0;
         Object next = CYCLE.get(Math.floorMod(idx + direction, CYCLE.size()));
 
-                String label;
+        String label;
         if (next == HqTiersClientConfig.DisplayMode.GLOBAL) {
             HqTiersClientConfig.displayMode = HqTiersClientConfig.DisplayMode.GLOBAL;
             label = "Global";

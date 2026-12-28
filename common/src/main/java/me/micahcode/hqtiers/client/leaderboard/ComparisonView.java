@@ -19,10 +19,6 @@ enum ComparisonView {
         this.rowHeight = rowHeight;
     }
 
-    Cell cell(LadderStats stats) {
-        return cell(stats, null);
-    }
-
     Cell cell(LadderStats stats, LadderStats opponent) {
         boolean global = stats.ladder().equals("GLOBAL");
         return switch (this) {

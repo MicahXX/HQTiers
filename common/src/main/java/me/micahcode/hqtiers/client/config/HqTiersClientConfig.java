@@ -77,7 +77,6 @@ public final class HqTiersClientConfig {
 
     private HqTiersClientConfig() {}
 
-    // todo: remove this
     private static final Map<String, String> INTERNAL_TO_API = Map.of(
             "DIAMOND_POT", "POT",
             "CART", "HT_CART"

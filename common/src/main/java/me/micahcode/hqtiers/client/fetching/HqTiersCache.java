@@ -95,17 +95,20 @@ public class HqTiersCache {
         HqTiersStats available;
         synchronized (this) {
             if (failure == null) {
+                var before = entry.stats;
                 boolean ranked = hasTier(stats);
                 entry.emptyResults = ranked ? 0 : entry.emptyResults + 1;
                 if (ranked || !hasTier(entry.stats) || entry.emptyResults >= 2) entry.stats = stats;
                 entry.failures = 0;
                 entry.refreshAt = clock.getAsLong() + (ranked ? CACHE_TTL : emptyTtl(entry.emptyResults));
-                revision++;
+                if (before == null ? entry.stats != null
+                        : entry.stats == null || !before.ladders().equals(entry.stats.ladders())) revision++;
             } else {
                 entry.failures++;
                 boolean retryable = failure instanceof java.io.IOException
                         && (!(failure instanceof HqTiersHttpException http) || http.isRetryable());
-                long delay = RETRY_DELAYS[Math.min(entry.failures - 1, RETRY_DELAYS.length - 1)];
+                int step = retryable && attempt < MAX_ATTEMPTS ? attempt - 1 : MAX_ATTEMPTS - 2 + entry.failures / MAX_ATTEMPTS;
+                long delay = RETRY_DELAYS[Math.min(step, RETRY_DELAYS.length - 1)];
                 delay += ThreadLocalRandom.current().nextLong(delay / 4 + 1);
                 if (failure instanceof HqTiersHttpException http) delay = Math.max(delay, http.retryAfterMillis());
                 if (retryable && attempt < MAX_ATTEMPTS) {
