@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 final class RatingHistoryClient {
     private static final int RECENT = 96;
@@ -106,14 +107,19 @@ final class RatingHistoryClient {
     /** One gamemode after the other, all at once would be a lot of requests. */
     CompletableFuture<Map<String, TrChange>> today(UUID uuid, List<String> ladders) {
         CompletableFuture<Map<String, TrChange>> result = CompletableFuture.completedFuture(new LinkedHashMap<>());
+        var failed = new AtomicBoolean();
         for (String ladder : ladders) {
             result = result.thenCompose(changes -> recent(uuid, ladder, false).handle((points, error) -> {
+                if (error != null) failed.set(true);
                 var change = error != null ? null : TrChange.since(points, TrChange.startOfDay());
                 if (change != null && change.played()) changes.put(ladder, change);
                 return changes;
             }));
         }
-        return result;
+        return result.thenApply(changes -> {
+            if (failed.get()) throw new CompletionException(new IOException("History unavailable"));
+            return changes;
+        });
     }
 
     private synchronized void forget(URI... uris) {

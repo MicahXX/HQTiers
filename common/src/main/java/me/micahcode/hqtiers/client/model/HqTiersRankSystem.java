@@ -5,8 +5,6 @@ import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import java.util.Locale;
 
 public final class HqTiersRankSystem {
-    public static final String RATING_LABEL = "TR";
-
     private static final int DEFAULT_COLOR = 0xFFFFFF;
 
     private HqTiersRankSystem() {
