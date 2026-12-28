@@ -12,14 +12,6 @@ import net.minecraft.network.chat.MutableComponent;
 public final class NametagComposer {
     private NametagComposer() {}
 
-    public static NametagParts compose(HqTiersStats.LadderStats ladder) {
-        return compose(ladder, false);
-    }
-
-    public static NametagParts compose(HqTiersStats.LadderStats ladder, boolean alwaysLeft) {
-        return compose(ladder, null, alwaysLeft);
-    }
-
     public static NametagParts compose(HqTiersStats.LadderStats ladder, HqTiersStats.LadderStats globalRank, boolean alwaysLeft) {
         if (ladder != null && ladder.ladder().equals("GLOBAL") && (!ladder.hasPlayedRanked() || !ladder.hasPosition() || ladder.position() == 100000)) {
             return NametagParts.empty();
