@@ -33,10 +33,6 @@ final class PlayerComparisonScreen extends Screen {
     private Button compare;
     private long rowsShownAt;
 
-    PlayerComparisonScreen(Screen parent, String name) {
-        this(parent, name, "");
-    }
-
     PlayerComparisonScreen(Screen parent, String name, String other) {
         super(Component.literal("Compare players"));
         this.parent = parent;
@@ -273,15 +269,18 @@ final class PlayerComparisonScreen extends Screen {
             drawStats(ctx, first, ladder, x1, y, columnWidth, index);
             drawStats(ctx, second, ladder, x2, y, columnWidth, index);
         }
+        String page = (scroll + 1) + "–" + Math.min(rows.size(), scroll + capacity) + " / " + rows.size();
         if (first.stats != null && second.stats != null) {
+            int limit = rightEdge() - 122 - (rows.size() > capacity ? font.width(page) + 6 : 0);
             Component tally = Component.literal(first.name + " leads " + firstLeads).withColor(firstLeads >= secondLeads ? ComparisonView.AHEAD : ComparisonView.NEUTRAL)
                     .append(Component.literal("  ·  ").withColor(ComparisonView.NEUTRAL))
                     .append(Component.literal(second.name + " leads " + secondLeads).withColor(secondLeads >= firstLeads ? ComparisonView.AHEAD : ComparisonView.NEUTRAL))
                     .append(Component.literal(even > 0 ? "  ·  " + even + " even" : "").withColor(ComparisonView.NEUTRAL));
+            ctx.enableScissor(left, height - 20, limit, height - 6);
             ctx.drawString(font, tally, left + 2, height - 17, 0xFFFFFFFF);
+            ctx.disableScissor();
         }
         if (rows.size() > capacity) {
-            String page = (scroll + 1) + "–" + Math.min(rows.size(), scroll + capacity) + " / " + rows.size();
             draw(ctx, page, rightEdge() - 122 - font.width(page), height - 17, 0xFFAA9875);
         }
     }

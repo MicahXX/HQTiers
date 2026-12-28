@@ -169,6 +169,7 @@ public final class HqTiersCommands {
 
     private static void showToday(HqTiersCache cache, UUID uuid, String name) {
         cache.fetchVisible(uuid).thenCompose(stats -> stats == null ? CompletableFuture.completedFuture(null) : TrGained.today(uuid, stats))
+                .exceptionally(error -> null)
                 .thenAccept(today -> Minecraft.getInstance().execute(() -> {
                     if (today == null) {
                         String message = cache.status(uuid) == HqTiersCache.Status.MISSING

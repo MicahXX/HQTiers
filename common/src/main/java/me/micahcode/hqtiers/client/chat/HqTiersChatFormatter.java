@@ -52,7 +52,8 @@ public final class HqTiersChatFormatter {
         int configVersion = HqTiersClientConfig.configVersion();
         long statsRevision = HqTiersClientState.cache().revision();
         // stats come in one by one on a full server, so those wait a moment and go together
-        boolean statsDue = ++ticksSinceRefresh >= STATS_REFRESH_TICKS && statsRevision != lastStatsRevision;
+        boolean statsDue = ++ticksSinceRefresh >= STATS_REFRESH_TICKS && statsRevision != lastStatsRevision
+                && HqTiersClientConfig.chatEnabled;
         if (configVersion == lastConfigVersion && !statsDue) return false;
         ticksSinceRefresh = 0;
         lastConfigVersion = configVersion;

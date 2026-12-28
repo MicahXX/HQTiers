@@ -3,7 +3,6 @@ package me.micahcode.hqtiers.client.nametag;
 import me.micahcode.hqtiers.client.config.IconSet;
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.model.HqTiersLadder;
-import me.micahcode.hqtiers.client.model.HqTiersRankSystem;
 import me.micahcode.hqtiers.client.model.HqTiersStats;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -144,10 +143,6 @@ public final class HqTiersFormatter {
 
     public static Component icon(String ladder, IconSet icons) {
         return Component.literal(String.valueOf(iconGlyph(ladder))).setStyle(icons.style);
-    }
-
-    public static String ratingText(int rating) {
-        return rating + " " + HqTiersRankSystem.RATING_LABEL;
     }
 
     private static char iconGlyph(String ladder) {
