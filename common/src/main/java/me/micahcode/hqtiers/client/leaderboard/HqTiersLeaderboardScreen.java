@@ -44,7 +44,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
     private static final int BRONZE = 0xFFCD7F32;
 
     private final HqTiersLeaderboardClient leaderboardClient;
-    private String ladder = initialLadder();
+    private String ladder = "GLOBAL";
     private int scrollOffset;
     private boolean draggingScroll;
     private EditBox searchField;
@@ -145,7 +145,6 @@ public final class HqTiersLeaderboardScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor context) {
         int mouseX = context.mouseX();
         int mouseY = context.mouseY();
-        float delta = context.partialTicks();
         if (scrollOffset == 0 && searchText().isBlank()) leaderboardClient.load(ladder);
 
         ScreenStyle.background(context, width, height);
@@ -279,7 +278,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
                 LeaderboardHeads.draw(context, entry.uuid(), nameColX - 14, y + (rowHeight - 10) / 2, 10,
                         LoadingVisuals.fade(0xFFFFFFFF, reveal));
             }
-            int nameColor = isPodium ? podiumColor(rank) : nameColor(rank);
+            int nameColor = isPodium ? podiumColor(rank) : 0xFFFFFFFF;
             context.text(font, trim(entry.name(), nameMaxChars), nameColX, y + 3, LoadingVisuals.fade(nameColor, reveal), true);
 
             String rawTierLabel = entry.tierLabel();
@@ -601,10 +600,6 @@ public final class HqTiersLeaderboardScreen extends Screen {
         return false;
     }
 
-    private static String initialLadder() {
-        return "GLOBAL";
-    }
-
     private HqTiersLeaderboardClient.Entry rowAt(double mouseX, double mouseY) {
         int panelLeft = panelLeft();
         int panelRight = panelRight();
@@ -866,10 +861,5 @@ public final class HqTiersLeaderboardScreen extends Screen {
     private static int rankColor(int rank) {
         if (rank <= 10 && rank > 0) return 0xFFFFFF88;
         return 0xFF9CA3AF;
-    }
-
-    // this could be deleted
-    private static int nameColor(int rank) {
-        return 0xFFFFFFFF;
     }
 }

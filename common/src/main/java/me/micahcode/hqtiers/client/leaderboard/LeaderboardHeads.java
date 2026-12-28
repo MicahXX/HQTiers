@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
@@ -43,11 +44,15 @@ final class LeaderboardHeads {
                 if (completed.isEmpty()) return DefaultPlayerSkin.get(uuid);
                 CACHE.remove(completed.get().getKey());
             }
-            future = CompletableFuture.supplyAsync(() -> mc.services().profileResolver().fetchById(uuid), EXECUTOR)
+            var lookup = CompletableFuture.supplyAsync(() -> mc.services().profileResolver().fetchById(uuid), EXECUTOR)
                     .thenComposeAsync(profile -> profile.map(mc.getSkinManager()::get)
                             .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty())), mc)
                     .exceptionally(error -> Optional.empty());
-            CACHE.put(uuid, future);
+            CACHE.put(uuid, lookup);
+            lookup.thenAcceptAsync(skin -> {
+                if (skin.isEmpty()) CACHE.remove(uuid, lookup);
+            }, CompletableFuture.delayedExecutor(60, TimeUnit.SECONDS, mc));
+            future = lookup;
         }
         return future.getNow(Optional.empty()).orElseGet(() -> DefaultPlayerSkin.get(uuid));
     }

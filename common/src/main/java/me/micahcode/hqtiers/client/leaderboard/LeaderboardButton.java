@@ -24,8 +24,6 @@ final class LeaderboardButton extends Button {
 
     @Override
     protected void extractContents(GuiGraphicsExtractor ctx) {
-        int mouseX = ctx.mouseX();
-        int mouseY = ctx.mouseY();
         var draw = ScreenStyle.draw(ctx);
         var area = new Rect(getX(), getY(), getWidth(), getHeight());
         if (selected) draw.accentButton(area, label, 1);

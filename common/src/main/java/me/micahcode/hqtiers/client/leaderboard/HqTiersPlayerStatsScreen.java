@@ -274,7 +274,6 @@ public final class HqTiersPlayerStatsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor ctx) {
         int mx = ctx.mouseX();
         int my = ctx.mouseY();
-        float delta = ctx.partialTicks();
         int pl = panelLeft(), pr = panelRight();
         int ht = headerTop(), hb = headerBottom();
         int tt = tableTop(), tb = tableBottom();

@@ -13,7 +13,6 @@ import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.function.BiConsumer;
@@ -189,6 +188,7 @@ public final class HqTiersCommands {
 
     private static void showToday(HqTiersCache cache, UUID uuid, String name) {
         cache.fetchVisible(uuid).thenCompose(stats -> stats == null ? CompletableFuture.completedFuture(null) : TrGained.today(uuid, stats))
+                .exceptionally(error -> null)
                 .thenAccept(today -> Minecraft.getInstance().execute(() -> {
                     if (today == null) {
                         String message = cache.status(uuid) == HqTiersCache.Status.MISSING
