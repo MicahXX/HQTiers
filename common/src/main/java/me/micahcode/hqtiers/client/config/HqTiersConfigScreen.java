@@ -69,19 +69,32 @@ public final class HqTiersConfigScreen {
                 .bind(() -> Objects.requireNonNullElse(HqTiersLadder.fromString(HqTiersClientConfig.preferredLadder), HqTiersLadder.SWORD),
                         value -> HqTiersClientConfig.preferredLadder = value.name());
 
+        var ownLadderEnabled = toggle("ownLadderEnabled", "Own gamemode for yourself", "Choose which gamemode is shown beside your own name. Everyone else still follows the display mode. Only you see this.", false,
+                () -> HqTiersClientConfig.ownLadderEnabled, value -> HqTiersClientConfig.ownLadderEnabled = value);
+        var ownLadder = ChoiceOption.ofEnum("ownLadder", HqTiersLadder.SWORD)
+                .name("Your gamemode")
+                .description("The gamemode shown beside your own name. If you have no tier there, the display mode is used.")
+                .format(value -> Component.empty().append(HqTiersFormatter.icon(value.name(), icons.pending())).append(" " + value.displayName()))
+                .visibleWhen(ownLadderEnabled)
+                .bind(() -> Objects.requireNonNullElse(HqTiersLadder.fromString(HqTiersClientConfig.ownLadder), HqTiersLadder.SWORD),
+                        value -> HqTiersClientConfig.ownLadder = value.name());
+
         var colors = new TierColorOptions();
-        var layout = new NametagLayoutOptions(mode, ladder, icons, colors);
-        display(config.category("display").name("Display"), mode, ladder, icons);
+        var layout = new NametagLayoutOptions(mode, ladder, ownLadderEnabled, ownLadder, icons, colors);
+        display(config.category("display").name("Display"), mode, ladder, ownLadderEnabled, ownLadder, icons);
         layout.addTo(config.category("layout").name("Nametag layout"));
         colors.addTo(config.category("colors").name("Colors"));
         config.card(new PlayerCard(layout::preview), new PlayerCard.Details());
         return config;
     }
 
-    private static void display(Category tab, ChoiceOption<DisplayMode> mode, ChoiceOption<HqTiersLadder> ladder, ChoiceOption<IconSet> icons) {
+    private static void display(Category tab, ChoiceOption<DisplayMode> mode, ChoiceOption<HqTiersLadder> ladder,
+                                BooleanOption ownLadderEnabled, ChoiceOption<HqTiersLadder> ownLadder, ChoiceOption<IconSet> icons) {
         Group ranking = tab.group("ranking").name("Player ranking");
         ranking.add(mode);
         ranking.add(ladder);
+        ranking.add(ownLadderEnabled);
+        ranking.add(ownLadder);
         ranking.add(icons);
         ranking.button("customIconFolder", CustomIcons::openFolder)
                 .name("Custom icon folder")

@@ -1,5 +1,4 @@
-- Fixed not being able to type in the settings on 26.3 and 26.4 (needs SCL 1.1.2)
-- Fixed "Searching..." staying on the leaderboard after opening a player
-- Fixed the compare screen loading forever after swapping players too early
-- Fixed the TR message not showing after a duel when PvPHQ was slow at the start
-- Custom icon packs no longer show as made for an older version on 26.4
+- Added a setting to choose which gamemode is shown beside your own name, off by default (only you see it)
+- Added a setting to hide the SCL menu button when Mod Menu is installed, off by default (SCL 1.2.0)
+- Fixed the SCL menu button staying away after turning it back on
+- Dates in the rating graph are always in English now

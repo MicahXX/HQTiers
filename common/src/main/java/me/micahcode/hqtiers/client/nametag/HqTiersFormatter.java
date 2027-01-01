@@ -43,8 +43,7 @@ public final class HqTiersFormatter {
 
         HqTiersStats.LadderStats ladder = stats.displayLadder().orElse(null);
         NametagParts parts;
-        if (HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.GLOBAL
-                && (ladder == null || !ladder.hasPlayedRanked() || !ladder.hasPosition())) {
+        if (HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.GLOBAL && ladder == null) {
             parts = NametagParts.empty();
         } else {
             parts = NametagComposer.compose(ladder, stats.ladder("GLOBAL").orElse(null), alwaysLeft);
