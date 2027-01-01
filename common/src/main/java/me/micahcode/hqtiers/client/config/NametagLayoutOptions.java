@@ -45,6 +45,8 @@ final class NametagLayoutOptions {
 
     private final ChoiceOption<DisplayMode> mode;
     private final ChoiceOption<HqTiersLadder> ladder;
+    private final BooleanOption ownLadderEnabled;
+    private final ChoiceOption<HqTiersLadder> ownLadder;
     private final ChoiceOption<IconSet> icons;
     private final TierColorOptions colors;
     private final NametagPresetOptions presets;
@@ -70,9 +72,12 @@ final class NametagLayoutOptions {
     private final BooleanOption globalLabel = toggle("globalPrefix", "Global rank prefix", "Show # before the additional global rank.", true,
             () -> HqTiersClientConfig.globalRankLabelEnabled, v -> HqTiersClientConfig.globalRankLabelEnabled = v);
 
-    NametagLayoutOptions(ChoiceOption<DisplayMode> mode, ChoiceOption<HqTiersLadder> ladder, ChoiceOption<IconSet> icons, TierColorOptions colors) {
+    NametagLayoutOptions(ChoiceOption<DisplayMode> mode, ChoiceOption<HqTiersLadder> ladder, BooleanOption ownLadderEnabled,
+                         ChoiceOption<HqTiersLadder> ownLadder, ChoiceOption<IconSet> icons, TierColorOptions colors) {
         this.mode = mode;
         this.ladder = ladder;
+        this.ownLadderEnabled = ownLadderEnabled;
+        this.ownLadder = ownLadder;
         this.icons = icons;
         this.colors = colors;
         var defaults = HqTiersClientConfig.defaultNametagOrder().stream()
@@ -169,9 +174,13 @@ final class NametagLayoutOptions {
     /** Your own name with sample stats, built from the pending (unsaved) values. */
     List<Component> preview() {
         var rows = order.pending();
-        boolean global = mode.pending() == DisplayMode.GLOBAL ||
-                (mode.pending() == DisplayMode.PREFERRED_LADDER && ladder.pending() == HqTiersLadder.GLOBAL);
-        String sampleLadder = global ? "GLOBAL" : mode.pending() == DisplayMode.PREFERRED_LADDER ? ladder.pending().name() : "SWORD";
+        var shown = ownLadderEnabled.pending() ? ownLadder.pending() : switch (mode.pending()) {
+            case GLOBAL -> HqTiersLadder.GLOBAL;
+            case PREFERRED_LADDER -> ladder.pending();
+            case HIGHEST_TIER, CURRENT_KIT -> HqTiersLadder.SWORD;
+        };
+        boolean global = shown == HqTiersLadder.GLOBAL;
+        String sampleLadder = shown.name();
         var sampleTier = HqTiersRanks.HT3;
         int rgb = colors.previewRgb(sampleTier);
         boolean hasTier = rows.stream().anyMatch(row -> row.kind() == NametagComponent.TIER && row.shown());
