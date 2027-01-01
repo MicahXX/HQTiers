@@ -2,6 +2,7 @@ package me.micahcode.hqtiers.client.model;
 
 import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
 import me.micahcode.hqtiers.client.nametag.HqTiersFormatter;
+import net.minecraft.client.Minecraft;
 
 import java.util.Comparator;
 import java.util.Map;
@@ -29,6 +30,12 @@ public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladd
     }
 
     public Optional<LadderStats> displayLadder() {
+        if (HqTiersClientConfig.ownLadderEnabled && uuid.equals(Minecraft.getInstance().getUser().getProfileId())) {
+            Optional<LadderStats> own = ladder(HqTiersClientConfig.ownLadder)
+                    .filter(l -> l.ladder().equals("GLOBAL") ? l.hasPosition() && l.position() != 100000 : l.hasTier());
+            if (own.isPresent()) return own;
+        }
+
         if (HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.GLOBAL) {
             return ladder("GLOBAL");
         }
@@ -40,8 +47,7 @@ public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladd
         if (HqTiersClientConfig.displayMode == HqTiersClientConfig.DisplayMode.CURRENT_KIT) {
             var kit = PvphqKit.current();
             if (kit == null) return bestLadder();
-            return ladder(kit.name()).filter(l -> !l.unranked() && l.tier() != null
-                    && l.placementGames() >= l.placementTarget()).or(this::bestLadder);
+            return ladder(kit.name()).filter(LadderStats::hasTier).or(this::bestLadder);
         }
 
         Optional<LadderStats> preferred = ladder(HqTiersClientConfig.preferredLadder)
@@ -120,6 +126,10 @@ public record HqTiersStats(UUID uuid, String name, Map<String, LadderStats> ladd
 
         public HqTiersRanks tier() {
             return HqTiersRankSystem.normalizeRank(tierName);
+        }
+
+        public boolean hasTier() {
+            return !unranked && tier() != null && placementGames >= placementTarget;
         }
 
         public String tierLabel() {
