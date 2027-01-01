@@ -40,6 +40,8 @@ public final class HqTiersClientConfig {
     public static int opponentCardSeconds = 10;
     public static boolean trGained = false;
     public static String preferredLadder = "SWORD";
+    public static boolean ownLadderEnabled = false;
+    public static String ownLadder = "SWORD";
     public static DisplayMode displayMode = DisplayMode.CURRENT_KIT;
     public static boolean rankSectionEnabled = true;
     public static boolean shortTierNames = false;
@@ -138,6 +140,8 @@ public final class HqTiersClientConfig {
             trGained = data.trGained;
             versionCheckEnabled = data.versionCheckEnabled == null || data.versionCheckEnabled;
             preferredLadder = normalizeLadder(data.preferredLadder == null ? "SWORD" : data.preferredLadder);
+            ownLadderEnabled = data.ownLadderEnabled;
+            ownLadder = normalizeLadder(data.ownLadder == null ? "SWORD" : data.ownLadder);
             displayMode = DisplayMode.fromName(data.displayMode);
             rankSectionEnabled = data.rankSectionEnabled;
             gamemodeIconEnabled = data.gamemodeIconEnabled;
@@ -390,6 +394,8 @@ public final class HqTiersClientConfig {
         int opponentCardSeconds = 10;
         boolean trGained = false;
         String preferredLadder = "SWORD";
+        boolean ownLadderEnabled = false;
+        String ownLadder = "SWORD";
         String displayMode = DisplayMode.CURRENT_KIT.name();
         boolean rankSectionEnabled = true;
         boolean shortTierNames = false;
@@ -439,6 +445,8 @@ public final class HqTiersClientConfig {
             data.opponentCardSeconds = HqTiersClientConfig.opponentCardSeconds;
             data.trGained = HqTiersClientConfig.trGained;
             data.preferredLadder = HqTiersClientConfig.preferredLadder;
+            data.ownLadderEnabled = HqTiersClientConfig.ownLadderEnabled;
+            data.ownLadder = HqTiersClientConfig.ownLadder;
             data.displayMode = HqTiersClientConfig.displayMode.name();
             data.rankSectionEnabled = HqTiersClientConfig.gamemodeIconEnabled || HqTiersClientConfig.tierEnabled;
             data.gamemodeIconEnabled = HqTiersClientConfig.gamemodeIconEnabled;
