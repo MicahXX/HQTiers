@@ -59,8 +59,8 @@ public final class OpponentCard {
         var client = Minecraft.getInstance();
         if (client.player == null) return;
         UUID self = HqTiersCommands.selfUuid(client);
-        HqTiersClientState.cache().fetchVisible(uuid);
-        HqTiersClientState.cache().fetchVisible(self);
+        HqTiersClientState.cache().fetchNow(uuid);
+        HqTiersClientState.cache().fetchNow(self);
         shown = new OpponentCard(uuid, self, name, kit);
     }
 
