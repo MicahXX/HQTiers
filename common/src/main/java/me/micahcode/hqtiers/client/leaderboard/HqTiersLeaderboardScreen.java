@@ -434,7 +434,17 @@ public final class HqTiersLeaderboardScreen extends Screen {
         int cells = skeleton ? 6 : tiers.size();
         int gridRows = Math.max(1, (cells + 2) / 3);
 
-        int w = CARD_WIDTH;
+        var global = stats == null ? null : stats.ladder("GLOBAL").orElse(null);
+        int wins = global == null ? 0 : global.wins();
+        int losses = global == null ? 0 : global.losses();
+        String rate = wins + losses == 0 ? "" : String.format(Locale.ROOT, "  %.0f%%", 100.0 * wins / (wins + losses));
+        Component record = Component.literal(wins + "W ").withColor(0x4ADE80)
+                .append(Component.literal(losses + "L").withColor(0xF87171))
+                .append(Component.literal(rate).withColor(0xFFF8E8));
+        Component rank = global == null || !global.hasPosition() ? Component.empty()
+                : Component.empty().append(HqTiersFormatter.icon("GLOBAL")).append(" #" + global.position());
+
+        int w = Math.max(CARD_WIDTH, font.width(record) + font.width(rank) + 20);
         int h = 6 + 16 + 12 + 5 + gridRows * 11 + 1 + 6 + 9 + 6;
         int x;
         int y;
@@ -507,18 +517,8 @@ public final class HqTiersLeaderboardScreen extends Screen {
         cy += 6;
 
         if (stats != null) {
-            var global = stats.ladder("GLOBAL").orElse(null);
-            int wins = global == null ? 0 : global.wins();
-            int losses = global == null ? 0 : global.losses();
-            String rate = wins + losses == 0 ? "" : String.format(Locale.ROOT, "  %.0f%%", 100.0 * wins / (wins + losses));
-            Component record = Component.literal(wins + "W ").withColor(0x4ADE80)
-                    .append(Component.literal(losses + "L").withColor(0xF87171))
-                    .append(Component.literal(rate).withColor(0xFFF8E8));
             ctx.text(font, record, x + 6, cy, LoadingVisuals.fade(0xFFFFFFFF, alpha), true);
-            if (global != null && global.hasPosition()) {
-                Component rank = Component.empty().append(HqTiersFormatter.icon("GLOBAL")).append(" #" + global.position());
-                ctx.text(font, rank, x + w - 6 - font.width(rank), cy, LoadingVisuals.fade(0xFFFFD86B, alpha), true);
-            }
+            ctx.text(font, rank, x + w - 6 - font.width(rank), cy, LoadingVisuals.fade(0xFFFFD86B, alpha), true);
         } else if (loading) {
             LoadingVisuals.spinner(ctx, x + 10, cy + 4, LoadingVisuals.fade(0xFFFFD86B, alpha));
             ctx.text(font, "Loading stats" + LoadingVisuals.dots(), x + 20, cy, LoadingVisuals.fade(0xFFB99842, alpha), true);
