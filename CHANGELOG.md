@@ -1,8 +1,1 @@
-- Added PvPHQ's limited-time mode (Creeper right now) to the leaderboard, stats, nametags and settings. A new mode shows up by itself
-- The limited-time mode has an LTM tag in the player stats. Its leaderboard tab can be green, turn it on in the settings
-- The leaderboard tabs are in two even rows now
-- `/hqtiers refresh` refreshes everyone around you, with a 10 second cooldown
-- Refreshing also retries players whose stats failed to load
-- The NeoForge mod list can show when an update is out
-- Fixed a small memory leak
-- SCL 1.3.0: search finds words in any order
+- Fixed the win rate and global rank overlapping on the player card in the leaderboard
