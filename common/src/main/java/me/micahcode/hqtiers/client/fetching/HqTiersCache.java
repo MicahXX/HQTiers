@@ -74,6 +74,12 @@ public class HqTiersCache {
         return result;
     }
 
+    /** For a player somebody asked for, a failed lookup runs again right away. */
+    public synchronized CompletableFuture<HqTiersStats> fetchNow(UUID uuid) {
+        if (status(uuid) == Status.FAILED) invalidate(uuid);
+        return fetchVisible(uuid);
+    }
+
     public synchronized Status status(UUID uuid) {
         Entry entry = entries.get(uuid);
         if (!isRealPlayer(uuid)) return Status.MISSING;
@@ -148,7 +154,7 @@ public class HqTiersCache {
 
     public synchronized void invalidate(UUID uuid) {
         Entry entry = entries.get(uuid);
-        if (entry != null && entry.failures == 0) entry.refreshAt = 0;
+        if (entry != null) entry.refreshAt = 0;
     }
 
     public synchronized long revision() {

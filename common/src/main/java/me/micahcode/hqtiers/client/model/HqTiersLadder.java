@@ -1,9 +1,14 @@
 package me.micahcode.hqtiers.client.model;
 
+import me.micahcode.hqtiers.client.config.HqTiersClientConfig;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public enum HqTiersLadder {
     // all ladders with an 'id' associated to them for the imgs
@@ -18,6 +23,8 @@ public enum HqTiersLadder {
     NETHERITE_POT('\uE006', "NethPot", "NETHERITE_OP"),
     SMP('\uE008', "SMP", "NETHERITE_SMP"),
     DIAMOND_SMP('\uE009', "DiamondSMP"),
+    /** PvPHQ's limited-time mode, which changes every month or two. */
+    LIMITED('\uE00F', "Limited"),
     GLOBAL('\uE00A', "Global");
 
     private final char glyph;
@@ -31,11 +38,13 @@ public enum HqTiersLadder {
     }
 
     public char glyph() {
-        return glyph;
+        return this == LIMITED && HqTiersClientConfig.limitedMode().equals("CREEPER") ? '\uE00E' : glyph;
     }
 
     public String displayName() {
-        return displayName;
+        if (this != LIMITED) return displayName;
+        return Arrays.stream(HqTiersClientConfig.limitedMode().toLowerCase(Locale.ROOT).split("_"))
+                .map(StringUtils::capitalize).collect(Collectors.joining(" "));
     }
 
     public static List<HqTiersLadder> ranked() {

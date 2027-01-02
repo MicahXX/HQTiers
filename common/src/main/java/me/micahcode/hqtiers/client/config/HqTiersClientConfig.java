@@ -21,8 +21,10 @@ import com.google.gson.GsonBuilder;
 
 import me.micahcode.hqtiers.client.nametag.StatPosition;
 import me.micahcode.hqtiers.Hqtiers;
+import me.micahcode.hqtiers.client.model.HqTiersLadder;
 import me.micahcode.hqtiers.client.model.HqTiersRanks;
 import me.micahcode.hqtiers.client.platform.Platform;
+import net.minecraft.client.Minecraft;
 
 public final class HqTiersClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -35,6 +37,7 @@ public final class HqTiersClientConfig {
     public static boolean chatAlwaysLeft = true;
     public static boolean versionCheckEnabled = true;
     public static boolean leaderboardHeads = false;
+    public static boolean greenLimitedTab = false;
     public static boolean opponentCard = false;
     public static CardPosition opponentCardPosition = CardPosition.TOP_LEFT;
     public static int opponentCardSeconds = 10;
@@ -42,6 +45,8 @@ public final class HqTiersClientConfig {
     public static String preferredLadder = "SWORD";
     public static boolean ownLadderEnabled = false;
     public static String ownLadder = "SWORD";
+    /** Every limited-time mode seen so far, the newest one last. */
+    private static volatile List<String> limitedModes = List.of("CREEPER");
     public static DisplayMode displayMode = DisplayMode.CURRENT_KIT;
     public static boolean rankSectionEnabled = true;
     public static boolean shortTierNames = false;
@@ -96,11 +101,26 @@ public final class HqTiersClientConfig {
         if (UNSUPPORTED_BY_API.contains(normalized)) {
             return Optional.empty();
         }
+        if (normalized.equals("LIMITED")) return Optional.of(limitedMode());
         return Optional.of(INTERNAL_TO_API.getOrDefault(normalized, normalized));
     }
     public static String fromApiLadder(String apiLadder) {
         String normalized = normalizeLadder(apiLadder);
-        return API_TO_INTERNAL.getOrDefault(normalized, normalized);
+        String internal = API_TO_INTERNAL.getOrDefault(normalized, normalized);
+        if (HqTiersLadder.fromString(internal) == null) addLimitedMode(internal);
+        return normalizeLadder(internal);
+    }
+
+    public static String limitedMode() {
+        return limitedModes.getLast();
+    }
+
+    private static synchronized void addLimitedMode(String mode) {
+        if (limitedModes.contains(mode)) return;
+        var modes = new ArrayList<>(limitedModes);
+        modes.add(mode);
+        limitedModes = List.copyOf(modes);
+        Minecraft.getInstance().execute(HqTiersClientConfig::save);
     }
 
     public static List<NametagComponent> defaultNametagOrder() {
@@ -134,11 +154,13 @@ public final class HqTiersClientConfig {
             chatEnabled = data.chatEnabled;
             chatAlwaysLeft = data.chatAlwaysLeft;
             leaderboardHeads = data.leaderboardHeads;
+            greenLimitedTab = data.greenLimitedTab;
             opponentCard = data.opponentCard;
             opponentCardPosition = data.opponentCardPosition == null ? CardPosition.TOP_LEFT : data.opponentCardPosition;
             opponentCardSeconds = Math.clamp(data.opponentCardSeconds, 3, 30);
             trGained = data.trGained;
             versionCheckEnabled = data.versionCheckEnabled == null || data.versionCheckEnabled;
+            if (data.limitedModes != null && !data.limitedModes.isEmpty()) limitedModes = List.copyOf(data.limitedModes);
             preferredLadder = normalizeLadder(data.preferredLadder == null ? "SWORD" : data.preferredLadder);
             ownLadderEnabled = data.ownLadderEnabled;
             ownLadder = normalizeLadder(data.ownLadder == null ? "SWORD" : data.ownLadder);
@@ -258,7 +280,7 @@ public final class HqTiersClientConfig {
         return switch (normalized) {
             case "SPEARMACE", "SPEAR_MACE", "SPEAR" -> "SPEAR_MACE";
             case "CARTS", "MINECART", "MINECARTS" -> "CART";
-            default -> normalized;
+            default -> normalized.equals(limitedMode()) ? "LIMITED" : normalized;
         };
     }
 
@@ -383,6 +405,7 @@ public final class HqTiersClientConfig {
 
     private static final class Data {
         boolean leaderboardHeads = false;
+        boolean greenLimitedTab = false;
         boolean nametagEnabled = true;
         boolean tabListEnabled = false;
         boolean tabListAlwaysLeft = true;
@@ -396,6 +419,7 @@ public final class HqTiersClientConfig {
         String preferredLadder = "SWORD";
         boolean ownLadderEnabled = false;
         String ownLadder = "SWORD";
+        List<String> limitedModes;
         String displayMode = DisplayMode.CURRENT_KIT.name();
         boolean rankSectionEnabled = true;
         boolean shortTierNames = false;
@@ -440,6 +464,7 @@ public final class HqTiersClientConfig {
             data.chatAlwaysLeft = HqTiersClientConfig.chatAlwaysLeft;
             data.versionCheckEnabled = HqTiersClientConfig.versionCheckEnabled;
             data.leaderboardHeads = HqTiersClientConfig.leaderboardHeads;
+            data.greenLimitedTab = HqTiersClientConfig.greenLimitedTab;
             data.opponentCard = HqTiersClientConfig.opponentCard;
             data.opponentCardPosition = HqTiersClientConfig.opponentCardPosition;
             data.opponentCardSeconds = HqTiersClientConfig.opponentCardSeconds;
@@ -447,6 +472,7 @@ public final class HqTiersClientConfig {
             data.preferredLadder = HqTiersClientConfig.preferredLadder;
             data.ownLadderEnabled = HqTiersClientConfig.ownLadderEnabled;
             data.ownLadder = HqTiersClientConfig.ownLadder;
+            data.limitedModes = HqTiersClientConfig.limitedModes;
             data.displayMode = HqTiersClientConfig.displayMode.name();
             data.rankSectionEnabled = HqTiersClientConfig.gamemodeIconEnabled || HqTiersClientConfig.tierEnabled;
             data.gamemodeIconEnabled = HqTiersClientConfig.gamemodeIconEnabled;

@@ -203,7 +203,7 @@ final class PlayerComparisonScreen extends Screen {
     private void loadStats(Column column, int request, UUID uuid) {
         var cache = HqTiersClientState.cache();
         column.uuid = uuid;
-        var future = cache.fetchVisible(uuid);
+        var future = cache.fetchNow(uuid);
         update(column, cache.get(uuid).orElse(null));
         future.whenComplete((stats, error) -> minecraft.execute(() -> {
             if (column.request != request) return;
