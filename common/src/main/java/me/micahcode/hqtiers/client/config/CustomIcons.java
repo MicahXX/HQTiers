@@ -54,7 +54,7 @@ final class CustomIcons {
                 }
             }
         }
-        if (Files.notExists(font)) {
+        if (Files.notExists(font) || !Files.readString(font).contains("limited.png")) {
             try (var source = resource("font/pvphq.json")) {
                 Files.writeString(font, new String(source.readAllBytes(), StandardCharsets.UTF_8).replace("font/pvphq/", "font/custom/"));
             }

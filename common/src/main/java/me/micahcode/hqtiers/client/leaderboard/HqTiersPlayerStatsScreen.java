@@ -143,7 +143,7 @@ public final class HqTiersPlayerStatsScreen extends Screen {
                     backWidth, 18, false, this::openComparison));
         }
 
-        HqTiersClientState.cache().fetchVisible(uuid);
+        HqTiersClientState.cache().fetchNow(uuid);
         displayedStats = HqTiersClientState.cache().get(uuid).orElse(null);
         if (selectedLadder == null && displayedStats != null) {
             addLadderButtons(displayedStats);
@@ -484,6 +484,13 @@ public final class HqTiersPlayerStatsScreen extends Screen {
             ctx.text(font, HqTiersFormatter.icon(l.ladder()), nameX, textY, LoadingVisuals.fade(TEXT_WHITE, r), true);
             ctx.text(font, font.plainSubstrByWidth(name, tierX - nameX - 17), nameX + 14, textY,
                     LoadingVisuals.fade(hoverMix[i] > 0.5f ? TEXT_TITLE : TEXT_WHITE, r), true);
+            var tag = new Rect(nameX + 18 + font.width(name), textY - 2, font.width("LTM") + 6, font.lineHeight + 2);
+            if (l.ladder().equals("LIMITED") && tag.right() < tierX - 3) {
+                var draw = ScreenStyle.draw(ctx);
+                draw.fill(tag, LoadingVisuals.fade(0xFF14301C, r));
+                draw.outline(tag, LoadingVisuals.fade(0xFF2F7D46, r));
+                ctx.text(font, "LTM", tag.x() + 3, textY, LoadingVisuals.fade(0xFF4ADE80, r), false);
+            }
             int color = unranked ? TEXT_DIM : 0xFF000000 | l.tierColorInt();
             String tier = font.plainSubstrByWidth(unranked ? "Unranked" : rawTierLabel, trX - tierX - 6);
             if (isBest) {

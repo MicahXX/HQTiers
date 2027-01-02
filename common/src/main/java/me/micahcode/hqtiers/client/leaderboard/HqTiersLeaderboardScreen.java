@@ -25,15 +25,15 @@ public final class HqTiersLeaderboardScreen extends Screen {
     private static final List<HqTiersLadder> LADDERS = List.of(
             HqTiersLadder.GLOBAL, HqTiersLadder.SWORD, HqTiersLadder.AXE, HqTiersLadder.MACE, HqTiersLadder.SPEAR_MACE,
             HqTiersLadder.UHC, HqTiersLadder.VANILLA, HqTiersLadder.CART, HqTiersLadder.DIAMOND_POT,
-            HqTiersLadder.NETHERITE_POT, HqTiersLadder.SMP, HqTiersLadder.DIAMOND_SMP
+            HqTiersLadder.NETHERITE_POT, HqTiersLadder.SMP, HqTiersLadder.DIAMOND_SMP,
+            HqTiersLadder.LIMITED
     );
 
     private static final int TAB_HEIGHT = 15;
     private static final int TAB_GAP = 3;
     private static final int TAB_ROW_GAP = 3;
-    private static final int MIN_TAB_WIDTH = 58;
-    private static final int MAX_TAB_COLUMNS = 6;
-    private static final int MIN_PANEL_WIDTH = 320;
+    private static final int MIN_TAB_WIDTH = 46;
+    private static final int MIN_PANEL_WIDTH = 360;
     private static final int MAX_PANEL_WIDTH = 480;
     private final List<HqTiersLeaderboardClient.Entry> compareSelection = new ArrayList<>();
     private boolean selectingPlayers;
@@ -80,17 +80,18 @@ public final class HqTiersLeaderboardScreen extends Screen {
         clearWidgets();
         int panelLeft = panelLeft();
         int panelRight = panelRight();
-        int startX = panelLeft + 8;
-        int availableWidth = (panelRight - 8) - startX;
-        int columns = tabColumns(availableWidth);
-        int tabWidth = (availableWidth - (columns - 1) * TAB_GAP) / columns;
+        int columns = tabColumns();
+        float tabStep = (panelWidth() + TAB_GAP) / (float) columns;
 
         for (int i = 0; i < LADDERS.size(); i++) {
             HqTiersLadder tabLadder = LADDERS.get(i);
             String tabLadderName = tabLadder.name();
-            int x = startX + i % columns * (tabWidth + TAB_GAP);
+            int inRow = Math.min(columns, LADDERS.size() - i / columns * columns);
+            float column = i % columns + (columns - inRow) / 2f;
+            int x = panelLeft + Math.round(column * tabStep);
+            int tabWidth = panelLeft + Math.round((column + 1) * tabStep) - TAB_GAP - x;
             int y = tabsTop() + i / columns * (tabHeight() + tabRowGap());
-            addRenderableWidget(LeaderboardButton.create(tabLabel(tabLadder), x, y, tabWidth, tabHeight(), tabLadderName.equals(ladder), () -> {
+            Runnable open = () -> {
                 ladder = tabLadderName;
                 scrollOffset = 0;
                 revealedRows = 0;
@@ -99,15 +100,19 @@ public final class HqTiersLeaderboardScreen extends Screen {
                 pendingResolveName = "";
                 init();
                 resolveSearchIfNeeded(searchQuery);
-            }));
+            };
+            boolean selected = tabLadderName.equals(ladder);
+            addRenderableWidget(tabLadder == HqTiersLadder.LIMITED && HqTiersClientConfig.greenLimitedTab
+                    ? LeaderboardButton.limitedMode(tabLabel(tabLadder), x, y, tabWidth, tabHeight(), selected, open)
+                    : LeaderboardButton.create(tabLabel(tabLadder), x, y, tabWidth, tabHeight(), selected, open));
         }
 
         int searchY = searchRowY();
         int buttonWidth = 54;
         int gap = 8;
-        int searchWidth = Math.max(90, availableWidth - 2 * (buttonWidth + gap));
+        int searchWidth = Math.max(90, panelWidth() - 2 * (buttonWidth + gap));
 
-        searchField = new LeaderboardField(font, startX, searchY, searchWidth, searchHeight(), "Search player");
+        searchField = new LeaderboardField(font, panelLeft, searchY, searchWidth, searchHeight(), "Search player");
         searchField.setMaxLength(36);
         searchField.setHint(Component.literal("Search player..."));
         searchField.setValue(searchQuery);
@@ -120,8 +125,8 @@ public final class HqTiersLeaderboardScreen extends Screen {
             searchDue = System.nanoTime() + 250_000_000L;
         });
         addRenderableWidget(searchField);
-        addRenderableWidget(LeaderboardButton.create("Search", startX + searchWidth + gap, searchY, buttonWidth, searchHeight(), false, this::searchPlayer));
-        addRenderableWidget(LeaderboardButton.create("Refresh", panelRight - 8 - buttonWidth, searchY, buttonWidth, searchHeight(), false, () -> {
+        addRenderableWidget(LeaderboardButton.create("Search", panelLeft + searchWidth + gap, searchY, buttonWidth, searchHeight(), false, this::searchPlayer));
+        addRenderableWidget(LeaderboardButton.create("Refresh", panelRight - buttonWidth, searchY, buttonWidth, searchHeight(), false, () -> {
             scrollOffset = 0;
             leaderboardClient.refresh(ladder);
         }));
@@ -176,11 +181,11 @@ public final class HqTiersLeaderboardScreen extends Screen {
         context.text(font, global ? "Points" : "TR", eloColX, top - 14, 0xFFFFE7A3, true);
 
         boolean inlineStatus = !compactLayout();
-        if (inlineStatus) context.text(font, "Click a player to view full stats", panelLeft + 8, legendY() + 1, 0xFF6B5D3A, true);
+        if (inlineStatus) context.text(font, "Click a player to view full stats", panelLeft, legendY() + 1, 0xFF6B5D3A, true);
         if (inlineStatus && resolvedSearchEntry != null) {
-            context.text(font, "Found: " + resolvedSearchEntry.name(), panelLeft + 8, searchY + 23, 0xFF55FF55, true);
+            context.text(font, "Found: " + resolvedSearchEntry.name(), panelLeft, searchY + 23, 0xFF55FF55, true);
         } else if (inlineStatus && searchStatus != null && !searchStatus.isBlank()) {
-            context.text(font, searchStatus, panelLeft + 8, searchY + 23, 0xFF7C8BA1, true);
+            context.text(font, searchStatus, panelLeft, searchY + 23, 0xFF7C8BA1, true);
         }
 
         if (visibleEntries.isEmpty()) {
@@ -628,9 +633,8 @@ public final class HqTiersLeaderboardScreen extends Screen {
         return Math.min(target, width - 16);
     }
 
-    private int tabColumns(int availableWidth) {
-        int fit = availableWidth / ((compactLayout() ? 46 : MIN_TAB_WIDTH) + TAB_GAP);
-        return Math.max(3, Math.min(MAX_TAB_COLUMNS, fit));
+    private int tabColumns() {
+        return Math.min((LADDERS.size() + 1) / 2, (panelWidth() + TAB_GAP) / (MIN_TAB_WIDTH + TAB_GAP));
     }
 
     private int tierColX(int panelLeft, int panelRight) {
@@ -668,7 +672,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
     }
 
     private int legendY() {
-        int columns = tabColumns(panelWidth() - 16);
+        int columns = tabColumns();
         return tabsTop() + (LADDERS.size() + columns - 1) / columns * (tabHeight() + tabRowGap());
     }
 
@@ -794,7 +798,7 @@ public final class HqTiersLeaderboardScreen extends Screen {
                 if (!query.equals(searchText()) || !requestedLadder.equals(ladder)) return;
                 if (result.status() == MojangProfileResolver.Status.FOUND) {
                     searchStatus = "Fetching stats...";
-                    HqTiersClientState.cache().fetchVisible(result.profile().uuid()).thenAccept(stats -> {
+                    HqTiersClientState.cache().fetchNow(result.profile().uuid()).thenAccept(stats -> {
                         if (minecraft == null) return;
                         minecraft.execute(() -> {
                             if (!query.equals(searchText()) || !requestedLadder.equals(ladder)) return;
