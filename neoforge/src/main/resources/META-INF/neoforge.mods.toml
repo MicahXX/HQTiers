@@ -8,6 +8,7 @@ modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
 displayURL = "https://pvphq.com/"
+updateJSONURL = "https://api.modrinth.com/updates/weACU7Ut/forge_updates.json?neoforge=only"
 iconFile = "assets/hqtiers/icon.png"
 authors = "${mod_author}"
 description = '''${description}'''

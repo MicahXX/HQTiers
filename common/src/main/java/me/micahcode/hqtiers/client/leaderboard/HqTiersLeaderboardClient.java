@@ -107,6 +107,7 @@ public final class HqTiersLeaderboardClient {
             case "GLOBAL" -> "overall";
             case "DIAMOND_POT" -> "pot";
             case "CART" -> "cart";
+            case "LIMITED" -> HqTiersClientConfig.limitedMode().toLowerCase(Locale.ROOT);
             default -> ladder.toLowerCase(Locale.ROOT);
         };
         try {
