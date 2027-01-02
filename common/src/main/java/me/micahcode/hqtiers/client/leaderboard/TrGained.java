@@ -37,7 +37,7 @@ public final class TrGained {
         if (kit == playing && (kit == null || client.level == arena)) return;
         if (playing != null) check(self, playing, lastMatch, 0);
         playing = kit;
-        arena = client.level;
+        arena = kit == null ? null : client.level;
         if (kit == null) return;
         self = HqTiersCommands.selfUuid(client);
         long started = System.currentTimeMillis();

@@ -9,6 +9,7 @@ version = "${version}"
 displayName = "${mod_name}"
 displayURL = "https://pvphq.com/"
 logoFile = "assets/hqtiers/icon.png"
+updateJSONURL = "https://api.modrinth.com/updates/weACU7Ut/forge_updates.json?neoforge=only"
 authors = "${mod_author}"
 description = '''${description}'''
 

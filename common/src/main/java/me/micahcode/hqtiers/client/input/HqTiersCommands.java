@@ -40,7 +40,8 @@ public final class HqTiersCommands {
 
     private static <S> SuggestionProvider<S> ladders() {
         return (context, builder) -> SharedSuggestionProvider.suggest(
-                HqTiersLadder.ranked().stream().map(ladder -> ladder.name().toLowerCase(Locale.ROOT)), builder);
+                HqTiersLadder.ranked().stream().map(ladder -> ladder == HqTiersLadder.LIMITED ? HqTiersClientConfig.limitedMode() : ladder.name())
+                .map(name -> name.toLowerCase(Locale.ROOT)), builder);
     }
 
     private static Stream<String> onlinePlayerNames() {
@@ -100,9 +101,11 @@ public final class HqTiersCommands {
             return 0;
         }
 
-        UUID uuid = selfUuid(client);
-        cache.invalidate(uuid);
-        cache.fetch(uuid);
+        var players = Stream.concat(Stream.of(selfUuid(client)), client.level.players().stream().map(player -> player.getUUID())).toList();
+        if (!cache.refreshPlayers(players)) {
+            error(Component.translatable("message.hqtiers.refresh_cooldown"));
+            return 0;
+        }
         feedback(Component.literal("HQTiers cache refreshed.").withStyle(ChatFormatting.GREEN));
         return 1;
     }
@@ -123,7 +126,7 @@ public final class HqTiersCommands {
 
     private static int showUuid(HqTiersCache cache, UUID uuid, String name) {
         feedback(Component.literal("Fetching PvPHQ stats...").withStyle(ChatFormatting.GRAY));
-        cache.fetchVisible(uuid).thenAccept(stats -> Minecraft.getInstance().execute(() -> {
+        cache.fetchNow(uuid).thenAccept(stats -> Minecraft.getInstance().execute(() -> {
             if (stats == null || !stats.hasPlayedRanked()) {
                 String message = stats != null || cache.status(uuid) == HqTiersCache.Status.MISSING
                         ? name + " has not played PvPHQ ranked." : "Could not load PvPHQ stats. Please try again.";
@@ -168,7 +171,7 @@ public final class HqTiersCommands {
     }
 
     private static void showToday(HqTiersCache cache, UUID uuid, String name) {
-        cache.fetchVisible(uuid).thenCompose(stats -> stats == null ? CompletableFuture.completedFuture(null) : TrGained.today(uuid, stats))
+        cache.fetchNow(uuid).thenCompose(stats -> stats == null ? CompletableFuture.completedFuture(null) : TrGained.today(uuid, stats))
                 .exceptionally(error -> null)
                 .thenAccept(today -> Minecraft.getInstance().execute(() -> {
                     if (today == null) {

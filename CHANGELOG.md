@@ -1,4 +1,8 @@
-- Added a setting to choose which gamemode is shown beside your own name, off by default (only you see it)
-- Added a setting to hide the SCL menu button when Mod Menu is installed, off by default (SCL 1.2.0)
-- Fixed the SCL menu button staying away after turning it back on
-- Dates in the rating graph are always in English now
+- Added PvPHQ's limited-time mode (Creeper right now) to the leaderboard, stats, nametags and settings. A new mode shows up by itself
+- The limited-time mode has an LTM tag in the player stats. Its leaderboard tab can be green, turn it on in the settings
+- The leaderboard tabs are in two even rows now
+- `/hqtiers refresh` refreshes everyone around you, with a 10 second cooldown
+- Refreshing also retries players whose stats failed to load
+- The NeoForge mod list can show when an update is out
+- Fixed a small memory leak
+- SCL 1.3.0: search finds words in any order

@@ -11,6 +11,8 @@
     {"type": "bitmap", "file": "hqtiers:font/pvphq/diamond_smp.png", "ascent": 7, "height": 8, "chars": ["\ue009"]},
     {"type": "bitmap", "file": "hqtiers:font/pvphq/global.png", "ascent": 7, "height": 8, "chars": ["\ue00a"]},
     {"type": "bitmap", "file": "hqtiers:font/pvphq/spear_mace.png", "ascent": 7, "height": 8, "chars": ["\ue00b"]},
-    {"type": "bitmap", "file": "hqtiers:font/pvphq/cart.png", "ascent": 7, "height": 8, "chars": ["\ue00c"]}
+    {"type": "bitmap", "file": "hqtiers:font/pvphq/cart.png", "ascent": 7, "height": 8, "chars": ["\ue00c"]},
+    {"type": "bitmap", "file": "minecraft:item/creeper_spawn_egg.png", "ascent": 7, "height": 8, "chars": ["\ue00e"]},
+    {"type": "bitmap", "file": "hqtiers:font/pvphq/limited.png", "ascent": 7, "height": 8, "chars": ["\ue00f"]}
   ]
 }

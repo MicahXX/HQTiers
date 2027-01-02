@@ -145,6 +145,8 @@ public final class HqTiersConfigScreen {
         Group leaderboard = tab.group("leaderboard").name("Leaderboard");
         leaderboard.add(toggle("leaderboardHeads", "Show player heads", "Load a skin portrait beside each visible leaderboard entry.", false,
                 () -> HqTiersClientConfig.leaderboardHeads, value -> HqTiersClientConfig.leaderboardHeads = value));
+        leaderboard.add(toggle("greenLimitedTab", "Green limited-time tab", "Make the tab of PvPHQ's limited-time mode green.", false,
+                () -> HqTiersClientConfig.greenLimitedTab, value -> HqTiersClientConfig.greenLimitedTab = value));
     }
 
     static BooleanOption toggle(String id, String name, String help, boolean defaultValue, Supplier<Boolean> getter, Consumer<Boolean> setter) {
