@@ -47,6 +47,7 @@ if not "%~3"=="" set "what=HQTiers %~3"
 echo.
 type CHANGELOG.md
 echo.
+if not "%task%"=="publishCurseforge" curl -sfo nul https://api.modrinth.com/v2/project/scl || echo WARNING: SCL is not approved on Modrinth yet, HQTiers will not start for players who cannot get it. Use "publish upload curseforge" for now.
 set "answer="
 set /p "answer=Upload %what%? Only the newest Fabric file gets this changelog. Type yes: "
 if /i not "!answer!"=="yes" (echo Nothing was uploaded. & exit /b 1)
@@ -64,8 +65,7 @@ set "result=0"
 set "changelog="
 if "%~1"=="%newest%" set changelog="-Pchangelog_file=%~dp0CHANGELOG.md"
 if not "%task%"=="publishModrinth" call .\gradlew.bat --console=plain -q :neoforge:publishCurseforge :fabric:publishCurseforge %changelog% %2 || set "result=1"
-rem SCL is bundled on modrinth until it's approved there, after that remove -Pbundle_scl
-if "%result%"=="0" if not "%task%"=="publishCurseforge" call .\gradlew.bat --console=plain -q :neoforge:publishModrinth :fabric:publishModrinth %changelog% -Pbundle_scl %2 || set "result=1"
+if "%result%"=="0" if not "%task%"=="publishCurseforge" call .\gradlew.bat --console=plain -q :neoforge:publishModrinth :fabric:publishModrinth %changelog% %2 || set "result=1"
 popd
 exit /b %result%
 
